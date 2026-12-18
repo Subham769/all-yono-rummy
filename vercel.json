@@ -1,7 +1,6 @@
 {
   "version": 2,
   "rewrites": [
-    { "source": "/assets/(.*)", "destination": "/assets/$1" },
     { "source": "/api/(.*)", "destination": "/api/index.js" },
     { "source": "/admin", "destination": "/api/index.js" },
     { "source": "/admin/(.*)", "destination": "/api/index.js" },
@@ -12,11 +11,11 @@
     { "source": "/llms.xml", "destination": "/api/index.js" },
     { "source": "/", "destination": "/api/index.js" },
     { "source": "/index.html", "destination": "/api/index.js" },
-    { "source": "/(.*)", "destination": "/api/index.js" }
+    { "source": "/((?!assets/).*)", "destination": "/api/index.js" }
   ],
   "functions": {
     "api/index.js": {
-      "includeFiles": "{index.html,robots.txt,sitemap.xml,llm.xml,admin/**,lib/**,data/seed.json,*/index.html}"
+      "includeFiles": "{templates/**,assets/**,robots.txt,sitemap.xml,llm.xml,admin/**,lib/**,data/seed.json,*/index.html,index.html}"
     }
   }
 }

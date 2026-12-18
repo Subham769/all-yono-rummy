@@ -261,7 +261,21 @@ app.get(['/llm.xml', '/llms.xml'], async (req, res) => {
 // =====================================================================
 // SSR SEO HOMEPAGE (Search engines receive full live DB content + JSON-LD)
 // =====================================================================
-const INDEX_TEMPLATE_PATH = path.join(__dirname, 'index.html');
+const HOME_TEMPLATE_CANDIDATES = [
+  path.join(__dirname, 'templates', 'home.html'),
+  path.join(process.cwd(), 'templates', 'home.html'),
+  path.join(__dirname, 'index.html'),
+  path.join(process.cwd(), 'index.html'),
+];
+
+function readHomeTemplate() {
+  for (const fp of HOME_TEMPLATE_CANDIDATES) {
+    if (fs.existsSync(fp)) {
+      return fs.readFileSync(fp, 'utf8');
+    }
+  }
+  throw new Error('Home template file not found in any candidate path.');
+}
 
 async function renderHomeSsr(req, res) {
   try {
@@ -352,7 +366,7 @@ async function renderHomeSsr(req, res) {
         <div class="faq-answer">${escHtml(f.answer)}</div>
       </div>`).join('\n');
 
-    let tpl = fs.readFileSync(INDEX_TEMPLATE_PATH, 'utf8');
+    let tpl = readHomeTemplate();
     tpl = tpl
       .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escHtml(title)}</title>`)
       .replace(/<meta name="description" content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escHtml(desc)}" />`)
@@ -376,8 +390,14 @@ async function renderHomeSsr(req, res) {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.send(tpl);
   } catch (err) {
-    console.error('[SSR] Homepage render error:', err.message);
-    res.sendFile(INDEX_TEMPLATE_PATH);
+    console.error('[SSR] Homepage render error:', err.stack || err.message);
+    try {
+      const fallback = readHomeTemplate();
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      return res.status(200).send(fallback);
+    } catch (e2) {
+      return res.status(500).json({ error: 'Homepage render failed: ' + err.message });
+    }
   }
 }
 
@@ -834,7 +854,12 @@ app.use((req, res) => {
   if (req.path.startsWith('/api/')) {
     return res.status(404).json({ error: 'API endpoint not found.' });
   }
-  return res.status(404).sendFile(path.join(__dirname, 'index.html'));
+  try {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.status(404).send(readHomeTemplate());
+  } catch {
+    return res.status(404).send('Not Found');
+  }
 });
 
 let initPromise = null;
