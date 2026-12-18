@@ -1,21 +1,30 @@
 {
   "version": 2,
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index.js" },
-    { "source": "/admin", "destination": "/api/index.js" },
-    { "source": "/admin/(.*)", "destination": "/api/index.js" },
-    { "source": "/go/(.*)", "destination": "/api/index.js" },
-    { "source": "/sitemap.xml", "destination": "/api/index.js" },
-    { "source": "/robots.txt", "destination": "/api/index.js" },
-    { "source": "/llm.xml", "destination": "/api/index.js" },
-    { "source": "/llms.xml", "destination": "/api/index.js" },
-    { "source": "/", "destination": "/api/index.js" },
-    { "source": "/index.html", "destination": "/api/index.js" },
-    { "source": "/((?!assets/).*)", "destination": "/api/index.js" }
-  ],
-  "functions": {
-    "api/index.js": {
-      "includeFiles": "{templates/**,assets/**,robots.txt,sitemap.xml,llm.xml,admin/**,lib/**,data/seed.json,*/index.html,index.html}"
+  "builds": [
+    {
+      "src": "api/index.js",
+      "use": "@vercel/node",
+      "config": {
+        "includeFiles": [
+          "templates/**",
+          "robots.txt",
+          "sitemap.xml",
+          "llm.xml",
+          "admin/**",
+          "lib/**",
+          "data/seed.json",
+          "*/index.html",
+          "index.html"
+        ]
+      }
+    },
+    {
+      "src": "assets/**",
+      "use": "@vercel/static"
     }
-  }
+  ],
+  "routes": [
+    { "src": "^/assets/(.*)$", "dest": "/assets/$1" },
+    { "src": "^/(.*)$", "dest": "/api/index.js" }
+  ]
 }
