@@ -1,0 +1,685 @@
+/* =====================================================================
+ * AL YONO RUMMY - ADMIN PANEL CLIENT JS
+ * ZERO SECRETS HERE: No Supabase keys, no PINs, no auth bypass!
+ * All authentication & database operations run strictly on backend.
+ * ===================================================================== */
+
+(function () {
+  'use strict';
+
+  const state = {
+    apps: [],
+    settings: {},
+    featureTabs: [],
+    guideTabs: [],
+    faqs: [],
+  };
+
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function showToast(msg, isError = false) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.className = 'toast' + (isError ? ' error' : '');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => t.classList.add('hidden'), 3200);
+  }
+
+  async function api(url, opts = {}) {
+    const res = await fetch(url, {
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+      ...opts,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && url !== '/api/admin/login' && url !== '/api/admin/change-pin') {
+      lockUI('Session expired. Please enter your 4-digit PIN.');
+      throw new Error(data.error || 'Unauthorized');
+    }
+    if (!res.ok) {
+      throw new Error(data.error || `Request failed (${res.status})`);
+    }
+    return data;
+  }
+
+  function resolveIconPreview(src) {
+    if (!src) return '/assets/images/logo.jpeg';
+    if (/^https?:\/\//i.test(src)) return src;
+    if (src.startsWith('/')) return src;
+    return '/' + src.replace(/^\.\//, '');
+  }
+
+  // ===== PIN LOCK SCREEN =====
+  const pinBoxes = $$('.pin-box');
+
+  function getEnteredPin() {
+    return pinBoxes.map((b) => b.value.trim()).join('');
+  }
+
+  function clearPinBoxes() {
+    pinBoxes.forEach((b) => { b.value = ''; });
+    if (pinBoxes[0]) pinBoxes[0].focus();
+  }
+
+  function lockUI(errMsg = '') {
+    $('#adminShell').classList.add('hidden');
+    $('#pinScreen').classList.remove('hidden');
+    $('#pinError').textContent = errMsg;
+    clearPinBoxes();
+  }
+
+  function unlockUI() {
+    $('#pinScreen').classList.add('hidden');
+    $('#adminShell').classList.remove('hidden');
+    $('#pinError').textContent = '';
+    loadAllData();
+  }
+
+  pinBoxes.forEach((box, idx) => {
+    box.addEventListener('input', () => {
+      box.value = box.value.replace(/\D/g, '').slice(0, 1);
+      if (box.value && idx < pinBoxes.length - 1) {
+        pinBoxes[idx + 1].focus();
+      }
+      if (getEnteredPin().length === 4) {
+        $('#pinForm').requestSubmit();
+      }
+    });
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !box.value && idx > 0) {
+        pinBoxes[idx - 1].focus();
+      }
+    });
+    box.addEventListener('paste', (e) => {
+      const digits = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 4);
+      if (digits.length === 4) {
+        e.preventDefault();
+        pinBoxes.forEach((b, i) => { b.value = digits[i]; });
+        $('#pinForm').requestSubmit();
+      }
+    });
+  });
+
+  $('#pinForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pin = getEnteredPin();
+    if (!/^\d{4}$/.test(pin)) {
+      $('#pinError').textContent = 'Please enter all 4 digits.';
+      return;
+    }
+    const btn = $('#pinSubmitBtn');
+    btn.disabled = true;
+    $('#pinError').textContent = '';
+    try {
+      await api('/api/admin/login', {
+        method: 'POST',
+        body: JSON.stringify({ pin }),
+      });
+      unlockUI();
+    } catch (err) {
+      $('#pinError').textContent = err.message;
+      const card = document.querySelector('.pin-card');
+      if (card) {
+        card.classList.remove('shake');
+        void card.offsetWidth;
+        card.classList.add('shake');
+      }
+      clearPinBoxes();
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('#logoutBtn').addEventListener('click', async () => {
+    await api('/api/admin/logout', { method: 'POST' }).catch(() => {});
+    lockUI('');
+  });
+
+  // ===== SIDEBAR NAVIGATION =====
+  const pageTitles = {
+    dashboard: 'Dashboard',
+    apps: 'Applications (Referral Links)',
+    settings: 'Site & Branding',
+    seo: 'SEO & Ranking',
+    notices: 'Notices & Legal',
+    tabs: 'Feature & Guide Tabs',
+    faqs: 'Manage FAQs',
+    security: 'PIN & Database',
+  };
+
+  $$('.nav-item').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      $$('.nav-item').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      $$('.admin-section').forEach((s) => s.classList.remove('active'));
+      const section = $('#tab-' + tab);
+      if (section) section.classList.add('active');
+      $('#pageHeading').textContent = pageTitles[tab] || 'Admin';
+      $('#sidebar').classList.remove('open');
+    });
+  });
+
+  $('#mobileMenuBtn').addEventListener('click', () => {
+    $('#sidebar').classList.toggle('open');
+  });
+
+  $('#refreshBtn').addEventListener('click', () => loadAllData(true));
+
+  // ===== LOAD ALL ADMIN DATA =====
+  async function loadAllData(notify = false) {
+    try {
+      const [dash, appsRes, settingsRes, faqsRes] = await Promise.all([
+        api('/api/admin/dashboard'),
+        api('/api/admin/apps'),
+        api('/api/admin/settings'),
+        api('/api/admin/faqs'),
+      ]);
+
+      renderDashboard(dash);
+      state.apps = appsRes.apps || [];
+      renderAppsTable();
+
+      state.settings = settingsRes.settings || {};
+      state.featureTabs = settingsRes.feature_tabs || [];
+      state.guideTabs = settingsRes.guide_tabs || [];
+      populateSettingsForms();
+      renderTabEditors();
+
+      state.faqs = faqsRes.faqs || [];
+      renderFaqs();
+
+      if (notify) showToast('Data refreshed.');
+    } catch (err) {
+      if (err.message !== 'Unauthorized') {
+        showToast(err.message, true);
+      }
+    }
+  }
+
+  // ===== DASHBOARD =====
+  function renderDashboard(dash) {
+    $('#stTotalApps').textContent = dash.total_apps ?? 0;
+    $('#stActiveApps').textContent = dash.active_apps ?? 0;
+    $('#stNewApps').textContent = dash.new_apps ?? 0;
+    $('#stDiwaApps').textContent = dash.diwa_apps ?? 0;
+    $('#stSliderApps').textContent = dash.slider_apps ?? 0;
+    $('#stTotalClicks').textContent = dash.total_clicks ?? 0;
+
+    const badge = $('#dbModeBadge');
+    const isMob = window.innerWidth <= 640;
+    if (dash.db_mode === 'supabase') {
+      badge.textContent = isMob ? 'Supabase' : 'DB: Supabase PostgreSQL';
+      badge.classList.remove('local');
+    } else {
+      badge.textContent = isMob ? 'Local DB' : 'DB: Local Dev Store';
+      badge.classList.add('local');
+    }
+    $('#secDbMode').textContent = dash.db_mode === 'supabase' ? 'Supabase PostgreSQL (Live)' : 'Local JSON Dev Store (Configure Supabase in backend .env for production)';
+
+    const topBody = $('#topAppsTable');
+    topBody.innerHTML = (dash.top_apps || []).map((a) => `
+      <tr>
+        <td><strong>${esc(a.name)}</strong></td>
+        <td><span class="pill green">${esc(a.clicks)}</span></td>
+        <td><a class="ref-link-cell" href="${esc(a.referral_url)}" target="_blank" rel="noopener noreferrer" title="${esc(a.referral_url)}">${esc(a.referral_url)}</a></td>
+      </tr>
+    `).join('') || '<tr><td colspan="3" style="color:#94a3b8;">No apps yet.</td></tr>';
+
+    const recBody = $('#recentClicksTable');
+    recBody.innerHTML = (dash.recent_clicks || []).map((c) => `
+      <tr>
+        <td>${esc(c.app_name)}</td>
+        <td style="color:#94a3b8;">${new Date(c.clicked_at).toLocaleString()}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="2" style="color:#94a3b8;">No clicks recorded yet.</td></tr>';
+  }
+
+  // ===== APPS TABLE & FILTERS =====
+  function renderAppsTable() {
+    const q = ($('#appSearch').value || '').toLowerCase().trim();
+    const filter = $('#appFilter').value;
+    let rows = [...state.apps];
+    if (q) {
+      rows = rows.filter((a) =>
+        String(a.name || '').toLowerCase().includes(q) ||
+        String(a.slug || '').toLowerCase().includes(q) ||
+        String(a.category || '').toLowerCase().includes(q)
+      );
+    }
+    if (filter === 'new') rows = rows.filter((a) => a.is_new);
+    if (filter === 'diwa') rows = rows.filter((a) => a.is_diwa);
+    if (filter === 'slider') rows = rows.filter((a) => a.is_slider);
+    if (filter === 'top_rated') rows = rows.filter((a) => a.is_top_rated);
+    if (filter === 'popup') rows = rows.filter((a) => a.is_popup);
+    if (filter === 'high_bonus') rows.sort((a, b) => (b.bonus_amount || 0) - (a.bonus_amount || 0));
+
+    // Update active popup status banner
+    const activePopup = state.apps.find((a) => a.is_popup);
+    const pBanner = $('#popupStatusBanner');
+    if (pBanner) {
+      if (activePopup) {
+        pBanner.classList.remove('hidden');
+        $('#popupStatusIcon').src = resolveIconPreview(activePopup.icon_url);
+        $('#popupStatusName').textContent = activePopup.name;
+        $('#popupStatusBonus').textContent = `${activePopup.bonus_text} • ${activePopup.min_withdrawal}`;
+      } else {
+        pBanner.classList.add('hidden');
+      }
+    }
+
+    const tbody = $('#appsTableBody');
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#94a3b8;padding:24px;">No applications match your filter.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map((a) => {
+      const flags = [
+        a.is_popup ? '<span class="pill popup">🔥 POPUP</span>' : '',
+        a.is_new ? '<span class="pill gold">NEW</span>' : '',
+        a.is_diwa ? '<span class="pill blue">DIWA</span>' : '',
+        a.is_slider ? '<span class="pill green">SLIDER</span>' : '',
+        a.is_top_rated ? '<span class="pill">TOP</span>' : '',
+      ].filter(Boolean).join('');
+      return `
+        <tr>
+          <td><strong>${esc(a.rank_order)}</strong></td>
+          <td><img src="${esc(resolveIconPreview(a.icon_url))}" class="app-thumb" alt="${esc(a.name)}" loading="lazy" /></td>
+          <td>
+            <div style="font-weight:700;">${esc(a.name)}</div>
+            <div style="font-size:11.5px;color:#94a3b8;">/${esc(a.slug)}</div>
+          </td>
+          <td>
+            <div style="color:#fca5a5;font-weight:700;">₹${esc(a.bonus_amount)}</div>
+            <div style="font-size:11.5px;color:#93c5fd;">Min ₹${esc(a.min_withdrawal_amount)}</div>
+          </td>
+          <td>
+            <div style="font-size:12px;margin-bottom:3px;">${esc(a.category)}</div>
+            <div>${flags}</div>
+          </td>
+          <td><span class="pill green">${esc(a.clicks || 0)}</span></td>
+          <td>${a.is_active !== false ? '<span class="pill green">Active</span>' : '<span class="pill red">Hidden</span>'}</td>
+          <td>
+            <div class="action-btns">
+              <button class="icon-btn ${a.is_popup ? 'popup-active' : ''}" data-set-popup="${esc(a.id)}" data-name="${esc(a.name)}" title="${a.is_popup ? 'Active Homepage Popup' : 'Set as Homepage Popup'}"><i class="fa-solid fa-bolt"></i></button>
+              <a class="icon-btn" href="${esc(a.referral_url)}" target="_blank" rel="noopener noreferrer" title="Open Referral Link"><i class="fa-solid fa-up-right-from-square"></i></a>
+              <button class="icon-btn" data-toggle-app="${esc(a.id)}" data-active="${a.is_active !== false ? '1' : '0'}" title="${a.is_active !== false ? 'Hide App' : 'Show App'}"><i class="fa-solid ${a.is_active !== false ? 'fa-eye' : 'fa-eye-slash'}"></i></button>
+              <button class="icon-btn" data-edit-app="${esc(a.id)}" title="Edit"><i class="fa-solid fa-pen"></i></button>
+              <button class="icon-btn del" data-del-app="${esc(a.id)}" data-name="${esc(a.name)}" title="Delete"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    tbody.querySelectorAll('[data-set-popup]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          const res = await api(`/api/admin/apps/${encodeURIComponent(btn.dataset.setPopup)}/set-popup`, { method: 'POST' });
+          showToast(res.message || `${btn.dataset.name} set as popup!`);
+          loadAllData();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+    tbody.querySelectorAll('[data-toggle-app]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const nextActive = btn.dataset.active !== '1';
+        try {
+          await api(`/api/admin/apps/${encodeURIComponent(btn.dataset.toggleApp)}`, {
+            method: 'PUT',
+            body: JSON.stringify({ is_active: nextActive }),
+          });
+          showToast(nextActive ? 'App is now visible.' : 'App hidden from site.');
+          loadAllData();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+    tbody.querySelectorAll('[data-edit-app]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const app = state.apps.find((x) => x.id === btn.dataset.editApp);
+        if (app) openAppModal(app);
+      });
+    });
+    tbody.querySelectorAll('[data-del-app]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!confirm(`Delete "${btn.dataset.name}"?`)) return;
+        try {
+          await api(`/api/admin/apps/${encodeURIComponent(btn.dataset.delApp)}`, { method: 'DELETE' });
+          showToast('Application deleted.');
+          loadAllData();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+  }
+
+  $('#appSearch').addEventListener('input', renderAppsTable);
+  $('#appFilter').addEventListener('change', renderAppsTable);
+
+  // ===== APP MODAL (ADD / EDIT) =====
+  const appModal = $('#appModal');
+  function openAppModal(app = null) {
+    $('#appModalTitle').textContent = app ? `Edit: ${app.name}` : 'Add New Application';
+    $('#appId').value = app ? app.id : '';
+    $('#appName').value = app ? app.name : '';
+    $('#appSlug').value = app ? app.slug : '';
+    $('#appRefUrl').value = app ? app.referral_url : '';
+    $('#appIconUrl').value = app ? app.icon_url : 'assets/images/logo.jpeg';
+    $('#appIconPreview').src = resolveIconPreview($('#appIconUrl').value);
+    $('#appRank').value = app ? app.rank_order : 1;
+    $('#appCategory').value = app ? app.category : 'Rummy';
+    $('#appBonusAmt').value = app ? app.bonus_amount : 50;
+    $('#appBonusText').value = app ? app.bonus_text : '🎁 Sign Up Bonus ₹50';
+    $('#appWdAmt').value = app ? app.min_withdrawal_amount : 100;
+    $('#appWdText').value = app ? app.min_withdrawal : 'Min Withdrawal ₹100';
+    $('#appPlayers').value = app ? app.players_count : '150.0K';
+    $('#appRating').value = app ? app.rating : 4.6;
+    $('#appDetailSlug').value = app ? (app.detail_page_slug || '') : '';
+    $('#appDesc').value = app ? (app.description || '') : '';
+    $('#appActive').checked = app ? app.is_active !== false : true;
+    $('#appNew').checked = app ? Boolean(app.is_new) : true;
+    $('#appDiwa').checked = app ? Boolean(app.is_diwa) : false;
+    $('#appSlider').checked = app ? Boolean(app.is_slider) : false;
+    $('#appTopRated').checked = app ? Boolean(app.is_top_rated) : false;
+    $('#appPopup').checked = app ? Boolean(app.is_popup) : false;
+    appModal.classList.remove('hidden');
+  }
+
+  function closeAppModal() { appModal.classList.add('hidden'); }
+  $('#addAppBtn').addEventListener('click', () => openAppModal(null));
+  $('#closeAppModal').addEventListener('click', closeAppModal);
+  $('#cancelAppModal').addEventListener('click', closeAppModal);
+
+  $('#appName').addEventListener('input', () => {
+    if (!$('#appId').value) {
+      $('#appSlug').value = $('#appName').value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    }
+  });
+  $('#appBonusAmt').addEventListener('input', () => {
+    $('#appBonusText').value = `🎁 Sign Up Bonus ₹${$('#appBonusAmt').value || 0}`;
+  });
+  $('#appWdAmt').addEventListener('input', () => {
+    $('#appWdText').value = `Min Withdrawal ₹${$('#appWdAmt').value || 100}`;
+  });
+  $('#appIconUrl').addEventListener('input', () => {
+    $('#appIconPreview').src = resolveIconPreview($('#appIconUrl').value.trim());
+  });
+
+  $('#appForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = $('#appId').value;
+    const payload = {
+      name: $('#appName').value.trim().toUpperCase(),
+      slug: $('#appSlug').value.trim(),
+      referral_url: $('#appRefUrl').value.trim(),
+      icon_url: $('#appIconUrl').value.trim() || 'assets/images/logo.jpeg',
+      rank_order: parseInt($('#appRank').value, 10) || 1,
+      category: $('#appCategory').value,
+      bonus_amount: parseInt($('#appBonusAmt').value, 10) || 0,
+      bonus_text: $('#appBonusText').value.trim(),
+      min_withdrawal_amount: parseInt($('#appWdAmt').value, 10) || 100,
+      min_withdrawal: $('#appWdText').value.trim(),
+      players_count: $('#appPlayers').value.trim(),
+      rating: parseFloat($('#appRating').value) || 4.5,
+      detail_page_slug: $('#appDetailSlug').value.trim(),
+      description: $('#appDesc').value.trim(),
+      is_active: $('#appActive').checked,
+      is_new: $('#appNew').checked,
+      is_diwa: $('#appDiwa').checked,
+      is_slider: $('#appSlider').checked,
+      is_top_rated: $('#appTopRated').checked,
+      is_popup: $('#appPopup').checked,
+    };
+    try {
+      if (id) {
+        await api(`/api/admin/apps/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(payload) });
+        showToast('Application updated successfully!');
+      } else {
+        await api('/api/admin/apps', { method: 'POST', body: JSON.stringify(payload) });
+        showToast('New application added!');
+      }
+      closeAppModal();
+      loadAllData();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  // ===== SETTINGS & NOTICES FORMS =====
+  function populateSettingsForms() {
+    ['#settingsForm', '#seoForm', '#noticesForm', '#guideHeaderForm'].forEach((sel) => {
+      const form = $(sel);
+      if (!form) return;
+      Array.from(form.elements).forEach((el) => {
+        if (el.name && state.settings[el.name] !== undefined) {
+          el.value = state.settings[el.name];
+        }
+      });
+    });
+  }
+
+  async function saveFormSettings(formEl, successMsg) {
+    const payload = {};
+    Array.from(formEl.elements).forEach((el) => {
+      if (el.name) payload[el.name] = el.value;
+    });
+    try {
+      const res = await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) });
+      state.settings = res.settings || state.settings;
+      showToast(successMsg);
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  }
+
+  $('#settingsForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    saveFormSettings(e.target, 'Site & branding settings saved!');
+  });
+  $('#seoForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    saveFormSettings(e.target, 'SEO settings saved! SSR tags updated live.');
+  });
+  const regenBtn = $('#regenSeoFilesBtn');
+  if (regenBtn) {
+    regenBtn.addEventListener('click', async () => {
+      if (!confirm('Regenerate sitemap.xml & llm.xml from database? (robots.txt will NOT be overwritten.)')) return;
+      try {
+        const res = await api('/api/admin/seo-files/regenerate', { method: 'POST' });
+        showToast(res.message || 'SEO files regenerated!');
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+  }
+  $('#noticesForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    saveFormSettings(e.target, 'Notices & disclaimer saved!');
+  });
+
+  // ===== FEATURE & GUIDE TABS =====
+  function renderTabEditors() {
+    const makeCards = (tabs, prefix) => (tabs || []).map((t, i) => `
+      <div class="tab-editor-card" data-tab-idx="${i}">
+        <label class="field"><span>Tab #${i + 1} Button Label</span><input class="input-ctrl" data-field="tab_label" value="${esc(t.tab_label)}" /></label>
+        <label class="field"><span>Heading</span><input class="input-ctrl" data-field="heading" value="${esc(t.heading)}" /></label>
+        <label class="field"><span>Content</span><textarea class="input-ctrl" rows="3" data-field="body">${esc(t.body)}</textarea></label>
+      </div>
+    `).join('');
+    $('#featureTabsEditor').innerHTML = makeCards(state.featureTabs, 'ft');
+    $('#guideTabsEditor').innerHTML = makeCards(state.guideTabs, 'gt');
+  }
+
+  function readTabEditor(containerSel) {
+    return $$(`${containerSel} .tab-editor-card`).map((card, i) => ({
+      sort_order: i + 1,
+      tab_label: card.querySelector('[data-field="tab_label"]').value.trim(),
+      heading: card.querySelector('[data-field="heading"]').value.trim(),
+      body: card.querySelector('[data-field="body"]').value.trim(),
+    }));
+  }
+
+  $('#saveFeatureTabsBtn').addEventListener('click', async () => {
+    try {
+      await api('/api/admin/tabs/feature_tabs', {
+        method: 'PUT',
+        body: JSON.stringify({ tabs: readTabEditor('#featureTabsEditor') }),
+      });
+      showToast('Feature tabs updated!');
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  $('#saveGuideTabsBtn').addEventListener('click', async () => {
+    try {
+      await saveFormSettings($('#guideHeaderForm'), 'Guide header saved!');
+      await api('/api/admin/tabs/guide_tabs', {
+        method: 'PUT',
+        body: JSON.stringify({ tabs: readTabEditor('#guideTabsEditor') }),
+      });
+      showToast('Player guide tabs updated!');
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  // ===== FAQS =====
+  function renderFaqs() {
+    const wrap = $('#faqsList');
+    if (!state.faqs.length) {
+      wrap.innerHTML = '<p style="color:#94a3b8;">No FAQs added yet.</p>';
+      return;
+    }
+    wrap.innerHTML = state.faqs.map((f) => `
+      <div class="faq-admin-card">
+        <div>
+          <h4>#${esc(f.sort_order)} — ${esc(f.question)} ${f.is_active === false ? '<span class="pill red">Hidden</span>' : ''}</h4>
+          <p>${esc(f.answer)}</p>
+        </div>
+        <div class="action-btns">
+          <button class="icon-btn" data-edit-faq="${esc(f.id)}"><i class="fa-solid fa-pen"></i></button>
+          <button class="icon-btn del" data-del-faq="${esc(f.id)}"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      </div>
+    `).join('');
+
+    wrap.querySelectorAll('[data-edit-faq]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const fq = state.faqs.find((x) => x.id === btn.dataset.editFaq);
+        if (fq) openFaqModal(fq);
+      });
+    });
+    wrap.querySelectorAll('[data-del-faq]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!confirm('Delete this FAQ?')) return;
+        try {
+          await api(`/api/admin/faqs/${encodeURIComponent(btn.dataset.delFaq)}`, { method: 'DELETE' });
+          showToast('FAQ deleted.');
+          loadAllData();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+  }
+
+  const faqModal = $('#faqModal');
+  function openFaqModal(fq = null) {
+    $('#faqModalTitle').textContent = fq ? 'Edit FAQ' : 'Add FAQ';
+    $('#faqId').value = fq ? fq.id : '';
+    $('#faqOrder').value = fq ? fq.sort_order : (state.faqs.length + 1);
+    $('#faqQuestion').value = fq ? fq.question : '';
+    $('#faqAnswer').value = fq ? fq.answer : '';
+    $('#faqActive').checked = fq ? fq.is_active !== false : true;
+    faqModal.classList.remove('hidden');
+  }
+  function closeFaqModal() { faqModal.classList.add('hidden'); }
+  $('#addFaqBtn').addEventListener('click', () => openFaqModal(null));
+  $('#closeFaqModal').addEventListener('click', closeFaqModal);
+  $('#cancelFaqModal').addEventListener('click', closeFaqModal);
+
+  $('#faqForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = $('#faqId').value;
+    const payload = {
+      sort_order: parseInt($('#faqOrder').value, 10) || 1,
+      question: $('#faqQuestion').value.trim(),
+      answer: $('#faqAnswer').value.trim(),
+      is_active: $('#faqActive').checked,
+    };
+    try {
+      if (id) {
+        await api(`/api/admin/faqs/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(payload) });
+        showToast('FAQ updated!');
+      } else {
+        await api('/api/admin/faqs', { method: 'POST', body: JSON.stringify(payload) });
+        showToast('FAQ added!');
+      }
+      closeFaqModal();
+      loadAllData();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  // ===== CHANGE 4-DIGIT PIN & RESEED =====
+  $('#changePinForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try {
+      const res = await api('/api/admin/change-pin', {
+        method: 'POST',
+        body: JSON.stringify({
+          current_pin: String(fd.get('current_pin') || '').trim(),
+          new_pin: String(fd.get('new_pin') || '').trim(),
+          confirm_pin: String(fd.get('confirm_pin') || '').trim(),
+        }),
+      });
+      e.target.reset();
+      showToast(res.message || 'PIN updated!');
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  $('#reseedBtn').addEventListener('click', async () => {
+    if (!confirm('Reset apps, settings, tabs, and FAQs back to the default seed data?')) return;
+    try {
+      const res = await api('/api/admin/seed', { method: 'POST' });
+      showToast(`Database re-seeded (${res.count} apps).`);
+      loadAllData();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  // ===== INITIALIZE =====
+  (async function init() {
+    try {
+      const sess = await fetch('/api/admin/session', { credentials: 'same-origin' }).then((r) => r.json());
+      if (sess.authenticated) {
+        unlockUI();
+      } else {
+        lockUI('');
+      }
+    } catch {
+      lockUI('Unable to reach backend server.');
+    }
+  })();
+})();

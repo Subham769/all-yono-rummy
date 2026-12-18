@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+node_modules/
+data/db.json
+data/live-backup.json
+supabase/
+scripts/
+README.md
+*.log
+.git/

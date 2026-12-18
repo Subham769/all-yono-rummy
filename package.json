@@ -1,0 +1,20 @@
+{
+  "name": "all-yono-rummy-platform",
+  "version": "1.0.0",
+  "description": "Al Yono Rummy directory platform with Supabase backend, referral-link management, and 4-digit PIN protected /admin panel",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node scripts/seed-supabase.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

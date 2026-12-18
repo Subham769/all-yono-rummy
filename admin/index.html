@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — AL YONO RUMMY</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="/assets/images/cropped-all_yono_app_512x512-32x32.png" sizes="32x32" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Montserrat:600,700,800,900|Inter:400,500,600,700&display=swap" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="/admin/admin.css?v=3" />
+</head>
+<body>
+
+  <!-- ================= 4-DIGIT PIN LOCK SCREEN ================= -->
+  <div id="pinScreen" class="pin-screen">
+    <div class="pin-card">
+      <img src="/assets/images/logo.jpeg" alt="Al Yono Rummy" class="pin-logo" />
+      <h1 class="pin-title">AL YONO RUMMY</h1>
+      <p class="pin-subtitle"><i class="fa-solid fa-shield-halved"></i> Enter 4-Digit Admin PIN</p>
+
+      <form id="pinForm" autocomplete="off">
+        <div class="pin-inputs">
+          <input type="password" inputmode="numeric" maxlength="1" class="pin-box" data-idx="0" aria-label="PIN digit 1" required />
+          <input type="password" inputmode="numeric" maxlength="1" class="pin-box" data-idx="1" aria-label="PIN digit 2" required />
+          <input type="password" inputmode="numeric" maxlength="1" class="pin-box" data-idx="2" aria-label="PIN digit 3" required />
+          <input type="password" inputmode="numeric" maxlength="1" class="pin-box" data-idx="3" aria-label="PIN digit 4" required />
+        </div>
+
+        <p id="pinError" class="pin-error" role="alert"></p>
+
+        <button type="submit" id="pinSubmitBtn" class="btn-primary btn-full">
+          <i class="fa-solid fa-lock-open"></i> Unlock Admin Panel
+        </button>
+      </form>
+
+      <a href="/" class="pin-back-link">
+        <i class="fa-solid fa-arrow-left"></i> Back to Website
+      </a>
+    </div>
+  </div>
+
+  <!-- ================= AUTHENTICATED ADMIN SHELL ================= -->
+  <div id="adminShell" class="admin-shell hidden">
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <img src="/assets/images/logo.jpeg" alt="Logo" />
+        <div>
+          <h2>AL YONO</h2>
+          <span>Admin Console</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-tab="dashboard"><i class="fa-solid fa-chart-line"></i> Dashboard</button>
+        <button class="nav-item" data-tab="apps"><i class="fa-solid fa-gamepad"></i> Applications</button>
+        <button class="nav-item" data-tab="settings"><i class="fa-solid fa-sliders"></i> Site &amp; Branding</button>
+        <button class="nav-item" data-tab="seo"><i class="fa-solid fa-magnifying-glass-chart"></i> SEO &amp; Ranking</button>
+        <button class="nav-item" data-tab="notices"><i class="fa-solid fa-triangle-exclamation"></i> Notices &amp; Legal</button>
+        <button class="nav-item" data-tab="tabs"><i class="fa-solid fa-layer-group"></i> Feature &amp; Guide Tabs</button>
+        <button class="nav-item" data-tab="faqs"><i class="fa-solid fa-circle-question"></i> FAQs</button>
+        <button class="nav-item" data-tab="security"><i class="fa-solid fa-key"></i> PIN &amp; Database</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="/" target="_blank" class="btn-sidebar-link"><i class="fa-solid fa-globe"></i> View Live Site</a>
+        <button id="logoutBtn" class="btn-logout"><i class="fa-solid fa-right-from-bracket"></i> Lock / Logout</button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+          <h1 id="pageHeading">Dashboard</h1>
+        </div>
+        <div class="topbar-right">
+          <span id="dbModeBadge" class="db-badge">Checking DB...</span>
+          <button id="refreshBtn" class="btn-secondary btn-sm" aria-label="Refresh"><i class="fa-solid fa-rotate"></i> <span class="btn-lbl">Refresh</span></button>
+        </div>
+      </header>
+
+      <main class="content">
+
+        <!-- TOAST -->
+        <div id="toast" class="toast hidden"></div>
+
+        <!-- TAB: DASHBOARD -->
+        <section id="tab-dashboard" class="admin-section active">
+          <div class="stats-grid">
+            <div class="stat-box"><div class="stat-ico green"><i class="fa-solid fa-gamepad"></i></div><div><span id="stTotalApps" class="stat-val">0</span><span class="stat-lbl">Total Apps</span></div></div>
+            <div class="stat-box"><div class="stat-ico emerald"><i class="fa-solid fa-circle-check"></i></div><div><span id="stActiveApps" class="stat-val">0</span><span class="stat-lbl">Active Apps</span></div></div>
+            <div class="stat-box"><div class="stat-ico amber"><i class="fa-solid fa-star"></i></div><div><span id="stNewApps" class="stat-val">0</span><span class="stat-lbl">New Apps</span></div></div>
+            <div class="stat-box"><div class="stat-ico purple"><i class="fa-solid fa-fire"></i></div><div><span id="stDiwaApps" class="stat-val">0</span><span class="stat-lbl">Diwa Apps</span></div></div>
+            <div class="stat-box"><div class="stat-ico blue"><i class="fa-solid fa-images"></i></div><div><span id="stSliderApps" class="stat-val">0</span><span class="stat-lbl">Hot Slider</span></div></div>
+            <div class="stat-box"><div class="stat-ico cyan"><i class="fa-solid fa-arrow-pointer"></i></div><div><span id="stTotalClicks" class="stat-val">0</span><span class="stat-lbl">Referral Clicks</span></div></div>
+          </div>
+
+          <div class="two-col">
+            <div class="panel">
+              <div class="panel-header"><h3><i class="fa-solid fa-trophy"></i> Top Clicked Apps</h3></div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead><tr><th>App</th><th>Clicks</th><th>Referral Link</th></tr></thead>
+                  <tbody id="topAppsTable"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-header"><h3><i class="fa-solid fa-clock-rotate-left"></i> Recent Click Activity</h3></div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead><tr><th>App</th><th>Time</th></tr></thead>
+                  <tbody id="recentClicksTable"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: APPS CRUD -->
+        <section id="tab-apps" class="admin-section">
+          <div class="panel">
+            <div class="panel-header wrap">
+              <div class="search-group">
+                <input type="text" id="appSearch" placeholder="Search app name, slug, or category..." class="input-ctrl" />
+                <select id="appFilter" class="input-ctrl">
+                  <option value="">All Apps</option>
+                  <option value="new">New Apps</option>
+                  <option value="diwa">Diwa Apps</option>
+                  <option value="slider">Hot Slider</option>
+                  <option value="top_rated">Top Rated</option>
+                  <option value="popup">Homepage Popup</option>
+                  <option value="high_bonus">Sort: High Bonus</option>
+                </select>
+              </div>
+              <button id="addAppBtn" class="btn-primary"><i class="fa-solid fa-plus"></i> Add New App</button>
+            </div>
+            <div id="popupStatusBanner" class="popup-status-banner hidden">
+              <img id="popupStatusIcon" src="/assets/images/logo.jpeg" alt="Popup App" />
+              <div>
+                <strong><i class="fa-solid fa-bolt"></i> Active Opening Popup: <span id="popupStatusName">-</span></strong>
+                <span id="popupStatusBonus">-</span>
+              </div>
+              <a href="/" target="_blank" class="btn-secondary btn-sm"><i class="fa-solid fa-eye"></i> Preview Popup</a>
+            </div>
+            <p class="hint-banner"><i class="fa-solid fa-link"></i> Apps use <strong>referral links only</strong> — no APK files are uploaded or stored. Click the <i class="fa-solid fa-bolt"></i> button on any app to make it the homepage opening popup.</p>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Icon</th>
+                    <th>Name &amp; Slug</th>
+                    <th>Bonus / Min WD</th>
+                    <th>Category &amp; Flags</th>
+                    <th>Clicks</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="appsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: SITE & BRANDING SETTINGS -->
+        <section id="tab-settings" class="admin-section">
+          <form id="settingsForm" class="panel">
+            <div class="panel-header"><h3><i class="fa-solid fa-sliders"></i> Site Branding, Hero &amp; Stats</h3><button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save Settings</button></div>
+            <div class="form-grid">
+              <label class="field span-2"><span>Brand Name</span><input name="brand_name" class="input-ctrl" /></label>
+              <label class="field"><span>Logo URL</span><input name="logo_url" class="input-ctrl" /></label>
+              <label class="field"><span>Hero Graphic URL</span><input name="hero_graphic_url" class="input-ctrl" /></label>
+              <label class="field"><span>Hero Banner Title</span><input name="hero_title" class="input-ctrl" /></label>
+              <label class="field"><span>Hero Banner Subtitle</span><textarea name="hero_subtitle" rows="2" class="input-ctrl"></textarea></label>
+              <label class="field"><span>Telegram Channel URL</span><input name="telegram_url" class="input-ctrl" /></label>
+              <label class="field"><span>Telegram Floating Button Text</span><input name="telegram_button_text" class="input-ctrl" /></label>
+              <label class="field"><span>Promo Banner 1 URL</span><input name="promo_banner_1_url" class="input-ctrl" /></label>
+              <label class="field"><span>Promo Banner 2 URL</span><input name="promo_banner_2_url" class="input-ctrl" /></label>
+              <label class="field"><span>Stat: Games</span><input name="stat_games" class="input-ctrl" /></label>
+              <label class="field"><span>Stat: Active Players</span><input name="stat_players" class="input-ctrl" /></label>
+              <label class="field"><span>Stat: Tournaments</span><input name="stat_tournaments" class="input-ctrl" /></label>
+              <label class="field"><span>Slider Title</span><input name="slider_title" class="input-ctrl" /></label>
+              <label class="field"><span>Slider Badge</span><input name="slider_badge" class="input-ctrl" /></label>
+              <label class="field">
+                <span>Opening Popular App Popup</span>
+                <select name="popup_enabled" class="input-ctrl">
+                  <option value="true">Enabled (Show on Site Open)</option>
+                  <option value="false">Disabled</option>
+                </select>
+              </label>
+              <label class="field"><span>Popup Badge Text</span><input name="popup_badge" class="input-ctrl" placeholder="🔥 POPULAR PICK" /></label>
+              <label class="field span-2"><span>Popup CTA Button Text</span><input name="popup_cta_text" class="input-ctrl" placeholder="Download Now & Claim Bonus" /></label>
+              <label class="field span-2"><span>Footer Copyright Text</span><input name="footer_copyright" class="input-ctrl" /></label>
+            </div>
+          </form>
+        </section>
+
+        <!-- TAB: SEO & RANKING -->
+        <section id="tab-seo" class="admin-section">
+          <form id="seoForm" class="panel">
+            <div class="panel-header wrap">
+              <h3><i class="fa-solid fa-magnifying-glass-chart"></i> SEO, Keywords, Sitemap &amp; Verification</h3>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a href="/sitemap.xml" target="_blank" class="btn-secondary btn-sm"><i class="fa-solid fa-sitemap"></i> sitemap.xml</a>
+                <a href="/robots.txt" target="_blank" class="btn-secondary btn-sm"><i class="fa-solid fa-robot"></i> robots.txt</a>
+                <a href="/llm.xml" target="_blank" class="btn-secondary btn-sm"><i class="fa-solid fa-brain"></i> llm.xml</a>
+                <button type="button" id="regenSeoFilesBtn" class="btn-secondary btn-sm"><i class="fa-solid fa-arrows-rotate"></i> Sync Sitemap</button>
+                <button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save SEO Settings</button>
+              </div>
+            </div>
+            <p class="hint-banner"><i class="fa-solid fa-circle-info"></i> All SEO tags, <code>JSON-LD Schema</code>, <code>sitemap.xml</code>, and <code>robots.txt</code> are generated <strong>live from the database</strong> on every crawl (SSR) so search engines index all your apps immediately.</p>
+            <div class="form-grid">
+              <label class="field"><span>Canonical Domain URL (e.g. https://yourdomain.com)</span><input name="site_url" type="url" class="input-ctrl" placeholder="https://alyonorummy.com" /></label>
+              <label class="field"><span>Open Graph Share Image URL</span><input name="og_image_url" class="input-ctrl" placeholder="assets/images/logo.jpeg" /></label>
+              <label class="field span-2"><span>Homepage SEO Title (&lt;title&gt;)</span><input name="site_title" class="input-ctrl" /></label>
+              <label class="field span-2"><span>Homepage Meta Description</span><textarea name="meta_description" rows="2" class="input-ctrl"></textarea></label>
+              <label class="field span-2"><span>Target Keywords (comma-separated)</span><textarea name="seo_keywords" rows="2" class="input-ctrl" placeholder="rummy, yono rummy, all yono rummy, rummy app, diwa rummy"></textarea></label>
+              <label class="field"><span>Google Search Console Verification Code</span><input name="google_verification" class="input-ctrl" placeholder="Optional meta content value" /></label>
+              <label class="field"><span>Bing Webmaster Verification Code</span><input name="bing_verification" class="input-ctrl" placeholder="Optional meta content value" /></label>
+              <label class="field span-2"><span>Homepage SEO Guide Heading</span><input name="seo_guide_title" class="input-ctrl" /></label>
+              <label class="field span-2"><span>Homepage SEO Guide Paragraph</span><textarea name="seo_guide_body" rows="4" class="input-ctrl"></textarea></label>
+            </div>
+          </form>
+        </section>
+
+        <!-- TAB: NOTICES & LEGAL -->
+        <section id="tab-notices" class="admin-section">
+          <form id="noticesForm" class="panel">
+            <div class="panel-header"><h3><i class="fa-solid fa-triangle-exclamation"></i> Notices, Alerts &amp; Disclaimer</h3><button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save Notices</button></div>
+            <div class="form-grid">
+              <label class="field span-2"><span>SEO Intro Paragraph</span><textarea name="seo_intro" rows="3" class="input-ctrl"></textarea></label>
+              <label class="field"><span>Important Notice Title</span><input name="important_notice_title" class="input-ctrl" /></label>
+              <label class="field"><span>Alert Title</span><input name="alert_title" class="input-ctrl" /></label>
+              <label class="field"><span>Important Notice Text</span><textarea name="important_notice_body" rows="3" class="input-ctrl"></textarea></label>
+              <label class="field"><span>Alert (Banned States) Text</span><textarea name="alert_body" rows="3" class="input-ctrl"></textarea></label>
+              <label class="field"><span>Legal Disclaimer Title</span><input name="legal_disclaimer_title" class="input-ctrl" /></label>
+              <label class="field"><span>Age Limit Badge</span><input name="age_badge" class="input-ctrl" /></label>
+              <label class="field span-2"><span>Legal Disclaimer Text</span><textarea name="legal_disclaimer_body" rows="3" class="input-ctrl"></textarea></label>
+            </div>
+          </form>
+        </section>
+
+        <!-- TAB: FEATURE & GUIDE TABS -->
+        <section id="tab-tabs" class="admin-section">
+          <div class="panel">
+            <div class="panel-header"><h3><i class="fa-solid fa-bolt"></i> Feature Tabs (4 Dark Neon Tabs)</h3><button id="saveFeatureTabsBtn" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save Feature Tabs</button></div>
+            <div id="featureTabsEditor" class="tabs-editor"></div>
+          </div>
+
+          <div class="panel" style="margin-top: 20px;">
+            <div class="panel-header"><h3><i class="fa-solid fa-book-open"></i> Player Guide Tabs &amp; Community</h3><button id="saveGuideTabsBtn" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save Player Guide</button></div>
+            <form id="guideHeaderForm" class="form-grid" style="margin-bottom: 18px;">
+              <label class="field"><span>Guide Badge</span><input name="guide_badge" class="input-ctrl" /></label>
+              <label class="field"><span>Guide Title</span><input name="guide_title" class="input-ctrl" /></label>
+              <label class="field span-2"><span>Guide Subtitle</span><input name="guide_subtitle" class="input-ctrl" /></label>
+              <label class="field"><span>Community Box Title</span><input name="community_title" class="input-ctrl" /></label>
+              <label class="field"><span>Community Button Text</span><input name="community_btn_text" class="input-ctrl" /></label>
+              <label class="field span-2"><span>Community Description</span><textarea name="community_desc" rows="2" class="input-ctrl"></textarea></label>
+            </form>
+            <div id="guideTabsEditor" class="tabs-editor"></div>
+          </div>
+        </section>
+
+        <!-- TAB: FAQS -->
+        <section id="tab-faqs" class="admin-section">
+          <div class="panel">
+            <div class="panel-header"><h3><i class="fa-solid fa-circle-question"></i> Manage FAQs</h3><button id="addFaqBtn" class="btn-primary"><i class="fa-solid fa-plus"></i> Add FAQ</button></div>
+            <div id="faqsList" class="faqs-admin-list"></div>
+          </div>
+        </section>
+
+        <!-- TAB: SECURITY (PIN) & DATABASE -->
+        <section id="tab-security" class="admin-section">
+          <div class="two-col">
+            <form id="changePinForm" class="panel">
+              <div class="panel-header"><h3><i class="fa-solid fa-shield-halved"></i> Change 4-Digit Admin PIN</h3></div>
+              <p class="hint-text">PIN is stored securely on the backend using one-way salted cryptographic hashing. It is never sent to or stored in the frontend.</p>
+              <label class="field"><span>Current 4-Digit PIN</span><input name="current_pin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" class="input-ctrl" required /></label>
+              <label class="field"><span>New 4-Digit PIN</span><input name="new_pin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" class="input-ctrl" required /></label>
+              <label class="field"><span>Confirm New PIN</span><input name="confirm_pin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" class="input-ctrl" required /></label>
+              <button type="submit" class="btn-primary" style="margin-top: 12px;"><i class="fa-solid fa-key"></i> Update PIN</button>
+            </form>
+
+            <div class="panel">
+              <div class="panel-header"><h3><i class="fa-solid fa-database"></i> Database Controls</h3></div>
+              <p class="hint-text">Current database mode: <strong id="secDbMode">-</strong></p>
+              <p class="hint-text">To connect live Supabase PostgreSQL, configure your database credentials in backend <code>.env</code>, run <code>supabase/schema.sql</code> in Supabase SQL Editor, and run <code>npm run seed</code>.</p>
+              <div class="btn-stack">
+                <a href="/api/admin/export" class="btn-secondary"><i class="fa-solid fa-download"></i> Export Full Backup (JSON)</a>
+                <button id="reseedBtn" type="button" class="btn-danger"><i class="fa-solid fa-arrows-rotate"></i> Reset / Re-seed Default Data</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ================= APP ADD/EDIT MODAL ================= -->
+  <div id="appModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="appModalTitle">Add New Application</h3>
+        <button id="closeAppModal" class="modal-close" aria-label="Close">&times;</button>
+      </div>
+      <form id="appForm" class="modal-body">
+        <input type="hidden" id="appId" />
+        <div class="form-grid">
+          <label class="field"><span>App Name *</span><input id="appName" required class="input-ctrl" placeholder="e.g. SPIN DOST" /></label>
+          <label class="field"><span>Slug (URL ID) *</span><input id="appSlug" required class="input-ctrl" placeholder="e.g. spin-dost" /></label>
+          <label class="field span-2">
+            <span>Referral / Download Link * (No APK Upload)</span>
+            <input id="appRefUrl" required type="url" class="input-ctrl" placeholder="https://example.com/?code=YOURCODE" />
+          </label>
+          <label class="field span-2">
+            <span>App Icon URL (http/https or assets/images/...)</span>
+            <div class="icon-input-row">
+              <input id="appIconUrl" class="input-ctrl" placeholder="assets/images/logo.jpeg" />
+              <img id="appIconPreview" src="/assets/images/logo.jpeg" alt="Preview" class="icon-preview" />
+            </div>
+          </label>
+          <label class="field"><span>Rank Order (1 = Top of List)</span><input id="appRank" type="number" min="1" class="input-ctrl" value="1" /></label>
+          <label class="field">
+            <span>Category</span>
+            <select id="appCategory" class="input-ctrl">
+              <option value="Rummy">Rummy</option>
+              <option value="Diwa">Diwa</option>
+              <option value="Slots">Slots</option>
+              <option value="Teen Patti">Teen Patti</option>
+              <option value="Other">Other</option>
+            </select>
+          </label>
+          <label class="field"><span>Bonus Amount (₹)</span><input id="appBonusAmt" type="number" min="0" class="input-ctrl" value="50" /></label>
+          <label class="field"><span>Bonus Display Text</span><input id="appBonusText" class="input-ctrl" placeholder="🎁 Sign Up Bonus ₹50" /></label>
+          <label class="field"><span>Min Withdrawal (₹)</span><input id="appWdAmt" type="number" min="0" class="input-ctrl" value="100" /></label>
+          <label class="field"><span>Withdrawal Text</span><input id="appWdText" class="input-ctrl" placeholder="Min Withdrawal ₹100" /></label>
+          <label class="field"><span>Players Count</span><input id="appPlayers" class="input-ctrl" placeholder="150.0K" /></label>
+          <label class="field"><span>Rating (1.0 - 5.0)</span><input id="appRating" type="number" min="1" max="5" step="0.1" class="input-ctrl" value="4.6" /></label>
+          <label class="field span-2"><span>Detail Page Slug (optional, e.g. spin-dost)</span><input id="appDetailSlug" class="input-ctrl" placeholder="Leave blank if no detail page" /></label>
+          <label class="field span-2"><span>Description</span><textarea id="appDesc" rows="2" class="input-ctrl" placeholder="Short summary shown on detail page..."></textarea></label>
+        </div>
+
+        <div class="flags-row">
+          <label class="check-pill"><input type="checkbox" id="appActive" checked /> Active</label>
+          <label class="check-pill"><input type="checkbox" id="appNew" /> New Apps Page</label>
+          <label class="check-pill"><input type="checkbox" id="appDiwa" /> Diwa Apps Page</label>
+          <label class="check-pill"><input type="checkbox" id="appSlider" /> Hot Slider</label>
+          <label class="check-pill"><input type="checkbox" id="appTopRated" /> Top Rated</label>
+          <label class="check-pill popup-pill"><input type="checkbox" id="appPopup" /> 🔥 Show as Opening Popup</label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelAppModal" class="btn-secondary">Cancel</button>
+          <button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save Application</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= FAQ ADD/EDIT MODAL ================= -->
+  <div id="faqModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="faqModalTitle">Add FAQ</h3>
+        <button id="closeFaqModal" class="modal-close" aria-label="Close">&times;</button>
+      </div>
+      <form id="faqForm" class="modal-body">
+        <input type="hidden" id="faqId" />
+        <label class="field"><span>Sort Order</span><input id="faqOrder" type="number" min="1" class="input-ctrl" value="1" /></label>
+        <label class="field"><span>Question *</span><input id="faqQuestion" required class="input-ctrl" /></label>
+        <label class="field"><span>Answer *</span><textarea id="faqAnswer" required rows="4" class="input-ctrl"></textarea></label>
+        <label class="check-pill" style="margin-top: 8px;"><input type="checkbox" id="faqActive" checked /> Active</label>
+        <div class="modal-footer">
+          <button type="button" id="cancelFaqModal" class="btn-secondary">Cancel</button>
+          <button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save FAQ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/admin/admin.js?v=3"></script>
+</body>
+</html>

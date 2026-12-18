@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Allow: /llm.xml
+
+Sitemap: https://alyonorummy.com/sitemap.xml
+LLM-Map: https://alyonorummy.com/llm.xml
