@@ -151,3 +151,9 @@ REVOKE ALL ON public.guide_tabs FROM anon, authenticated;
 REVOKE ALL ON public.faqs FROM anon, authenticated;
 REVOKE ALL ON public.admin_config FROM anon, authenticated;
 REVOKE ALL ON public.click_logs FROM anon, authenticated;
+
+-- Explicitly grant full backend access to service_role (required for sb_secret_ keys)
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO service_role;
+GRANT EXECUTE ON FUNCTION public.increment_app_clicks(TEXT) TO service_role;
