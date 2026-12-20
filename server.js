@@ -346,17 +346,19 @@ async function renderHomeSsr(req, res) {
     const ssrAppsHtml = apps.map((a, idx) => {
       const detSlug = a.detail_page_slug || a.slug;
       const detHref = `${encodeURIComponent(detSlug)}/index.html`;
-      const dlHref = `/go/${encodeURIComponent(a.slug)}`;
       const icon = isSafeUrl(a.icon_url, true) ? a.icon_url : 'assets/images/logo.jpeg';
+      const playersLabel = `${String(a.players_count || '150.0K').replace(/\s*players$/i, '')} players`;
+      const bonusLabel = a.bonus_amount ? `Signup Bonus ₹${a.bonus_amount}` : String(a.bonus_text || '').replace(/^🎁\s*/, '');
       return `<div class="app-list-row" data-bonus="${escHtml(a.bonus_amount || 0)}" data-rank="${escHtml(a.rank_order || idx + 1)}">
-        <div class="app-rank-col"><h2 class="app-rank-num">${escHtml(a.rank_order || idx + 1)}</h2></div>
-        <div class="app-icon-col"><a href="${escHtml(detHref)}"><img src="${escHtml(icon)}" alt="${escHtml(a.name)}" loading="lazy" decoding="async" width="68" height="68" /></a></div>
-        <div class="app-meta-col">
-          <h3 class="app-title-heading"><a href="${escHtml(detHref)}">${escHtml(a.name)}</a></h3>
-          <h2 class="app-bonus-heading"><a href="${escHtml(dlHref)}" target="_blank" rel="noopener noreferrer nofollow">${escHtml(a.bonus_text)}</a></h2>
-          <h3 class="app-wd-heading"><a href="${escHtml(dlHref)}" target="_blank" rel="noopener noreferrer nofollow">${escHtml(a.min_withdrawal)}</a></h3>
+        <div class="app-card-left">
+          <div class="app-icon-col"><a href="${escHtml(detHref)}"><img src="${escHtml(icon)}" alt="${escHtml(a.name)}" loading="lazy" decoding="async" width="68" height="68" /></a></div>
+          <div class="app-meta-col">
+            <h2 class="app-title-heading"><a href="${escHtml(detHref)}">${escHtml(a.name)}</a></h2>
+            <div class="app-players-row"><i class="fa-solid fa-user-group"></i><span>${escHtml(playersLabel)}</span></div>
+            <div class="app-bonus-heading"><a href="${escHtml(detHref)}"><i class="fa-solid fa-gift"></i><span>${escHtml(bonusLabel)}</span></a></div>
+          </div>
         </div>
-        <div class="app-action-col"><a class="app-download-btn" href="${escHtml(dlHref)}" target="_blank" rel="noopener noreferrer nofollow">Download</a></div>
+        <div class="app-action-col"><a class="app-download-btn" href="${escHtml(detHref)}"><span>Download</span><i class="fa-solid fa-arrow-down"></i></a></div>
       </div>`;
     }).join('\n      ');
 
@@ -365,6 +367,33 @@ async function renderHomeSsr(req, res) {
         <button type="button" class="faq-question">${escHtml(f.question)}</button>
         <div class="faq-answer">${escHtml(f.answer)}</div>
       </div>`).join('\n');
+
+    const fTabs = site.feature_tabs || [];
+    const ssrFeatureBtns = fTabs.map((t, i) => `<button type="button" class="tab-btn${i === 0 ? ' active' : ''}" data-ft-idx="${i}">${escHtml(t.tab_label)}</button>`).join('');
+    const ssrFeaturePanels = fTabs.map((t, i) => `<div class="tab-content${i === 0 ? ' active' : ''}" data-ft-panel="${i}"><strong>${escHtml(t.heading)}</strong> ${escHtml(t.body)}</div>`).join('');
+
+    const gTabs = site.guide_tabs || [];
+    const ssrGuideBtns = gTabs.map((t, i) => `<button type="button" class="tab-btn${i === 0 ? ' active' : ''}" data-gt-idx="${i}">${escHtml(t.tab_label)}</button>`).join('');
+    const ssrGuidePanels = gTabs.map((t, i) => `<div class="tab-content${i === 0 ? ' active' : ''}" data-gt-panel="${i}"><strong>${escHtml(t.heading)}</strong> ${escHtml(t.body)}</div>`).join('');
+
+    const sliderItems = apps.filter((a) => a.is_slider);
+    const sItems = sliderItems.length ? sliderItems : apps.slice(0, 10);
+    const renderSliderSet = (arr) => arr.map((a) => {
+      const detSlug = a.detail_page_slug || a.slug;
+      const icon = isSafeUrl(a.icon_url, true) ? a.icon_url : 'assets/images/logo.jpeg';
+      return `<a href="${escHtml(encodeURIComponent(detSlug) + '/index.html')}" class="app-card-item"><img src="${escHtml(icon)}" alt="${escHtml(a.name)}" class="app-card-img" loading="lazy" width="75" height="75" /><span class="app-card-name">${escHtml(a.name)}</span></a>`;
+    }).join('');
+    const ssrSliderHtml = renderSliderSet(sItems) + renderSliderSet(sItems);
+
+    const setEl = (htmlStr, id, tag, content) =>
+      htmlStr.replace(new RegExp(`<${tag}([^>]*id="${id}"[^>]*)>[\\s\\S]*?<\\/${tag}>`, 'i'), `<${tag}$1>${content}</${tag}>`);
+    const setAttr = (htmlStr, id, attr, value) => {
+      if (!value) return htmlStr;
+      return htmlStr.replace(
+        new RegExp(`(<[^>]*\\bid="${id}"[^>]*\\b${attr}=")([^"]*)(")`, 'i'),
+        `$1${escHtml(value)}$3`
+      );
+    };
 
     let tpl = readHomeTemplate();
     tpl = tpl
@@ -380,14 +409,67 @@ async function renderHomeSsr(req, res) {
       .replace(/<meta name="twitter:description" content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${escHtml(desc)}" />`)
       .replace(/<meta name="twitter:image" content="[^"]*"\s*\/?>/i, `<meta name="twitter:image" content="${escHtml(ogImg)}" />`)
       .replace('<!--SSR_SEO_HEAD-->', ssrHead)
-      .replace(/<!--SSR_APPS_LIST-->[\s\S]*?<\/section>/i, `${ssrAppsHtml}\n    </section>`)
-      .replace('<!--SSR_FAQS-->', ssrFaqsHtml)
-      .replace(/<span id="appsCountPill" class="apps-count-pill">.*?<\/span>/i, `<span id="appsCountPill" class="apps-count-pill">${apps.length} Apps</span>`)
-      .replace(/<p id="seoIntroText">.*?<\/p>/i, `<p id="seoIntroText">${escHtml(s.seo_intro || '')}</p>`)
-      .replace(/<h2 id="seoGuideTitle">.*?<\/h2>/i, `<h2 id="seoGuideTitle">${escHtml(s.seo_guide_title || 'All Yono Rummy & Rummy App Guide 2026')}</h2>`)
-      .replace(/<p id="seoGuideBody">.*?<\/p>/i, `<p id="seoGuideBody">${escHtml(s.seo_guide_body || '')}</p>`);
+      .replace(/<section id="all-apps-list" class="apps-list-container"><!--SSR_APPS_LIST-->[\s\S]*?<\/section>/i, `<section id="all-apps-list" class="apps-list-container" data-ssr-layout="banner-v2">${ssrAppsHtml}\n    </section>`)
+      .replace('<!--SSR_FAQS-->', ssrFaqsHtml);
+
+    if (s.logo_url && isSafeUrl(s.logo_url, true)) {
+      tpl = setAttr(tpl, 'headerLogo', 'src', s.logo_url);
+      tpl = setAttr(tpl, 'heroLogo', 'src', s.logo_url);
+    }
+    if (s.hero_graphic_url && isSafeUrl(s.hero_graphic_url, true)) {
+      tpl = setAttr(tpl, 'heroGraphic', 'src', s.hero_graphic_url);
+    }
+    if (s.promo_banner_1_url && isSafeUrl(s.promo_banner_1_url, true)) {
+      tpl = setAttr(tpl, 'promoBanner1', 'src', s.promo_banner_1_url);
+    }
+    if (s.promo_banner_2_url && isSafeUrl(s.promo_banner_2_url, true)) {
+      tpl = setAttr(tpl, 'promoBanner2', 'src', s.promo_banner_2_url);
+    }
+    if (s.telegram_url && isSafeUrl(s.telegram_url, false)) {
+      tpl = setAttr(tpl, 'navTelegram', 'href', s.telegram_url);
+      tpl = setAttr(tpl, 'communityBtn', 'href', s.telegram_url);
+      tpl = setAttr(tpl, 'footerTelegram', 'href', s.telegram_url);
+      tpl = setAttr(tpl, 'floatingTelegramBtn', 'href', s.telegram_url);
+      tpl = setAttr(tpl, 'popTelegramBtn', 'href', s.telegram_url);
+    }
+    if (s.telegram_button_text) {
+      tpl = setEl(tpl, 'floatingTelegramBtn', 'a', escHtml(s.telegram_button_text));
+    }
+
+    tpl = setEl(tpl, 'brandTitle', 'h1', escHtml(brandName));
+    tpl = setEl(tpl, 'heroTitle', 'h2', escHtml(s.hero_title || 'Al Yono Games'));
+    tpl = setEl(tpl, 'heroSubtitle', 'p', escHtml(s.hero_subtitle || 'Play Your Favourite Games\nAnytime, Anywhere!').replace(/\n/g, '<br />'));
+    tpl = setEl(tpl, 'appsCountPill', 'span', `${apps.length} Apps`);
+    tpl = setEl(tpl, 'seoIntroText', 'p', escHtml(s.seo_intro || ''));
+    tpl = setEl(tpl, 'seoGuideTitle', 'h2', escHtml(s.seo_guide_title || 'All Yono Rummy & Rummy App Guide 2026'));
+    tpl = setEl(tpl, 'seoGuideBody', 'p', escHtml(s.seo_guide_body || ''));
+    tpl = setEl(tpl, 'noticeTitle', 'h2', escHtml(s.important_notice_title || '⚠ Important Notice'));
+    tpl = setEl(tpl, 'noticeBody', 'p', escHtml(s.important_notice_body || ''));
+    tpl = setEl(tpl, 'alertTitle', 'h2', escHtml(s.alert_title || 'Alert:'));
+    tpl = setEl(tpl, 'alertBody', 'p', escHtml(s.alert_body || ''));
+    tpl = setEl(tpl, 'featureTabButtons', 'div', ssrFeatureBtns);
+    tpl = setEl(tpl, 'featureTabContents', 'div', ssrFeaturePanels);
+    tpl = setEl(tpl, 'guideBadge', 'span', escHtml(s.guide_badge || 'PLAYER GUIDE'));
+    tpl = setEl(tpl, 'guideTitle', 'h2', escHtml(s.guide_title || 'Start Smart: Tips for New Players'));
+    tpl = setEl(tpl, 'guideSubtitle', 'p', escHtml(s.guide_subtitle || ''));
+    tpl = setEl(tpl, 'guideTabButtons', 'div', ssrGuideBtns);
+    tpl = setEl(tpl, 'guideTabContents', 'div', ssrGuidePanels);
+    tpl = setEl(tpl, 'communityTitle', 'h3', escHtml(s.community_title || 'Join Community Discussions'));
+    tpl = setEl(tpl, 'communityDesc', 'p', escHtml(s.community_desc || ''));
+    tpl = setEl(tpl, 'communityBtn', 'a', escHtml(s.community_btn_text || 'CONNECT WITH PLAYERS'));
+    tpl = setEl(tpl, 'statGames', 'span', escHtml(s.stat_games || '90+'));
+    tpl = setEl(tpl, 'statPlayers', 'span', escHtml(s.stat_players || '25K+'));
+    tpl = setEl(tpl, 'statTournaments', 'span', escHtml(s.stat_tournaments || '125+'));
+    tpl = setEl(tpl, 'legalTitle', 'h4', escHtml(s.legal_disclaimer_title || '⚠️ Important Disclaimer & Notice'));
+    tpl = setEl(tpl, 'legalBody', 'p', escHtml(s.legal_disclaimer_body || ''));
+    tpl = setEl(tpl, 'ageBadge', 'span', escHtml(s.age_badge || '🔞 18+ ONLY'));
+    tpl = setEl(tpl, 'sliderTitleText', 'span', escHtml(s.slider_title || 'All Diwa & New Apps'));
+    tpl = setEl(tpl, 'sliderBadge', 'span', escHtml(s.slider_badge || 'Hot'));
+    tpl = setEl(tpl, 'sliderTrack', 'div', ssrSliderHtml);
+    tpl = setEl(tpl, 'footerCopyright', 'p', escHtml(s.footer_copyright || '© 2026 AL YONO RUMMY. For informational purposes only. 18+ Only.'));
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
     res.send(tpl);
   } catch (err) {
     console.error('[SSR] Homepage render error:', err.stack || err.message);
@@ -592,6 +674,7 @@ app.get('/api/admin/apps', requireAdmin, async (req, res) => {
       includeInactive: true,
       search: String(req.query.search || ''),
       filter: String(req.query.filter || ''),
+      order: 'asc',
     });
     res.json({ apps, total: apps.length });
   } catch (err) {
@@ -646,9 +729,8 @@ app.post('/api/admin/apps/:id/set-popup', requireAdmin, async (req, res) => {
 
 app.delete('/api/admin/apps/:id', requireAdmin, async (req, res) => {
   try {
-    const deleted = await db.deleteApp(req.params.id);
-    if (!deleted) return res.status(404).json({ error: 'App not found.' });
-    res.json({ ok: true });
+    const remainingApps = await db.deleteApp(req.params.id);
+    res.json({ ok: true, apps: remainingApps });
   } catch (err) {
     console.error('[ADMIN] DELETE app error:', err.message);
     res.status(500).json({ error: 'Failed to delete app.' });

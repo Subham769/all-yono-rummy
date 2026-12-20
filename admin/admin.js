@@ -35,21 +35,87 @@
     showToast._timer = setTimeout(() => t.classList.add('hidden'), 3200);
   }
 
+  let activeRequests = 0;
+  let activeOverlayCount = 0;
+
+  function beginLoading(label = '', showOverlay = false) {
+    activeRequests += 1;
+    const bar = $('#topLoadingBar');
+    if (bar) bar.classList.remove('hidden');
+    if (showOverlay) {
+      activeOverlayCount += 1;
+      const ov = $('#savingOverlay');
+      const txt = $('#savingText');
+      if (txt) txt.textContent = label || 'Saving...';
+      if (ov) ov.classList.remove('hidden');
+    }
+  }
+
+  function endLoading(showOverlay = false) {
+    activeRequests = Math.max(0, activeRequests - 1);
+    if (activeRequests === 0) {
+      const bar = $('#topLoadingBar');
+      if (bar) bar.classList.add('hidden');
+    }
+    if (showOverlay) {
+      activeOverlayCount = Math.max(0, activeOverlayCount - 1);
+      if (activeOverlayCount === 0) {
+        const ov = $('#savingOverlay');
+        if (ov) ov.classList.add('hidden');
+      }
+    }
+  }
+
+  async function withButtonLoading(btn, loadingLabel, fn) {
+    if (!btn) return fn();
+    const prevHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${esc(loadingLabel)}`;
+    try {
+      return await fn();
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = prevHtml;
+    }
+  }
+
   async function api(url, opts = {}) {
-    const res = await fetch(url, {
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
-      ...opts,
-    });
-    const data = await res.json().catch(() => ({}));
-    if (res.status === 401 && url !== '/api/admin/login' && url !== '/api/admin/change-pin') {
-      lockUI('Session expired. Please enter your 4-digit PIN.');
-      throw new Error(data.error || 'Unauthorized');
+    const method = String(opts.method || 'GET').toUpperCase();
+    const isMutation = method !== 'GET';
+    const overlayLabel = opts.loadingText || (
+      method === 'DELETE' ? 'Deleting...' :
+      url.includes('/set-popup') ? 'Updating Popup App...' :
+      url.includes('/change-pin') ? 'Updating 4-Digit PIN...' :
+      url.includes('/seo-files/regenerate') ? 'Syncing Sitemap & LLM XML...' :
+      url.includes('/seed') ? 'Re-seeding Database...' :
+      url.includes('/login') ? 'Verifying PIN...' :
+      url.includes('/logout') ? 'Locking Admin...' :
+      method === 'POST' ? 'Saving...' :
+      method === 'PUT' ? 'Updating...' : 'Loading...'
+    );
+    const showOverlay = opts.overlay !== undefined ? Boolean(opts.overlay) : isMutation;
+    beginLoading(overlayLabel, showOverlay);
+    try {
+      const fetchOpts = { ...opts };
+      delete fetchOpts.loadingText;
+      delete fetchOpts.overlay;
+      const res = await fetch(url, {
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', ...(fetchOpts.headers || {}) },
+        ...fetchOpts,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401 && url !== '/api/admin/login' && url !== '/api/admin/change-pin') {
+        lockUI('Session expired. Please enter your 4-digit PIN.');
+        throw new Error(data.error || 'Unauthorized');
+      }
+      if (!res.ok) {
+        throw new Error(data.error || `Request failed (${res.status})`);
+      }
+      return data;
+    } finally {
+      endLoading(showOverlay);
     }
-    if (!res.ok) {
-      throw new Error(data.error || `Request failed (${res.status})`);
-    }
-    return data;
   }
 
   function resolveIconPreview(src) {
@@ -118,13 +184,15 @@
       return;
     }
     const btn = $('#pinSubmitBtn');
-    btn.disabled = true;
     $('#pinError').textContent = '';
     try {
-      await api('/api/admin/login', {
-        method: 'POST',
-        body: JSON.stringify({ pin }),
-      });
+      await withButtonLoading(btn, 'Verifying PIN...', () =>
+        api('/api/admin/login', {
+          method: 'POST',
+          body: JSON.stringify({ pin }),
+          loadingText: 'Verifying 4-Digit PIN...',
+        })
+      );
       unlockUI();
     } catch (err) {
       $('#pinError').textContent = err.message;
@@ -135,8 +203,6 @@
         card.classList.add('shake');
       }
       clearPinBoxes();
-    } finally {
-      btn.disabled = false;
     }
   });
 
@@ -149,6 +215,7 @@
   const pageTitles = {
     dashboard: 'Dashboard',
     apps: 'Applications (Referral Links)',
+    newapps: 'New Apps Page (/new-apps/)',
     settings: 'Site & Branding',
     seo: 'SEO & Ranking',
     notices: 'Notices & Legal',
@@ -174,7 +241,9 @@
     $('#sidebar').classList.toggle('open');
   });
 
-  $('#refreshBtn').addEventListener('click', () => loadAllData(true));
+  $('#refreshBtn').addEventListener('click', (e) => {
+    withButtonLoading(e.currentTarget, 'Refreshing...', () => loadAllData(true));
+  });
 
   // ===== LOAD ALL ADMIN DATA =====
   async function loadAllData(notify = false) {
@@ -189,6 +258,7 @@
       renderDashboard(dash);
       state.apps = appsRes.apps || [];
       renderAppsTable();
+      renderNewAppsManager();
 
       state.settings = settingsRes.settings || {};
       state.featureTabs = settingsRes.feature_tabs || [];
@@ -263,6 +333,7 @@
     if (filter === 'top_rated') rows = rows.filter((a) => a.is_top_rated);
     if (filter === 'popup') rows = rows.filter((a) => a.is_popup);
     if (filter === 'high_bonus') rows.sort((a, b) => (b.bonus_amount || 0) - (a.bonus_amount || 0));
+    else rows.sort((a, b) => (a.rank_order || 0) - (b.rank_order || 0));
 
     // Update active popup status banner
     const activePopup = state.apps.find((a) => a.is_popup);
@@ -312,6 +383,7 @@
           <td>
             <div class="action-btns">
               <button class="icon-btn ${a.is_popup ? 'popup-active' : ''}" data-set-popup="${esc(a.id)}" data-name="${esc(a.name)}" title="${a.is_popup ? 'Active Homepage Popup' : 'Set as Homepage Popup'}"><i class="fa-solid fa-bolt"></i></button>
+              <button class="icon-btn ${a.is_new ? 'new-active' : ''}" data-toggle-new="${esc(a.id)}" data-new="${a.is_new ? '1' : '0'}" data-name="${esc(a.name)}" title="${a.is_new ? 'Shown on /new-apps/ (click to remove)' : 'Add to /new-apps/ page'}"><i class="fa-solid fa-fire"></i></button>
               <a class="icon-btn" href="${esc(a.referral_url)}" target="_blank" rel="noopener noreferrer" title="Open Referral Link"><i class="fa-solid fa-up-right-from-square"></i></a>
               <button class="icon-btn" data-toggle-app="${esc(a.id)}" data-active="${a.is_active !== false ? '1' : '0'}" title="${a.is_active !== false ? 'Hide App' : 'Show App'}"><i class="fa-solid ${a.is_active !== false ? 'fa-eye' : 'fa-eye-slash'}"></i></button>
               <button class="icon-btn" data-edit-app="${esc(a.id)}" title="Edit"><i class="fa-solid fa-pen"></i></button>
@@ -327,6 +399,22 @@
         try {
           const res = await api(`/api/admin/apps/${encodeURIComponent(btn.dataset.setPopup)}/set-popup`, { method: 'POST' });
           showToast(res.message || `${btn.dataset.name} set as popup!`);
+          loadAllData();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+    tbody.querySelectorAll('[data-toggle-new]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const nextNew = btn.dataset.new !== '1';
+        try {
+          await api(`/api/admin/apps/${encodeURIComponent(btn.dataset.toggleNew)}`, {
+            method: 'PUT',
+            body: JSON.stringify({ is_new: nextNew }),
+            loadingText: nextNew ? `Adding ${btn.dataset.name} to /new-apps/...` : `Removing ${btn.dataset.name} from /new-apps/...`,
+          });
+          showToast(nextNew ? `${btn.dataset.name} added to /new-apps/!` : `${btn.dataset.name} removed from /new-apps/.`);
           loadAllData();
         } catch (err) {
           showToast(err.message, true);
@@ -356,10 +444,18 @@
     });
     tbody.querySelectorAll('[data-del-app]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        if (!confirm(`Delete "${btn.dataset.name}"?`)) return;
+        if (!confirm(`Delete "${btn.dataset.name}"? All remaining apps will be automatically renumbered 1, 2, 3...`)) return;
         try {
-          await api(`/api/admin/apps/${encodeURIComponent(btn.dataset.delApp)}`, { method: 'DELETE' });
-          showToast('Application deleted.');
+          const res = await api(`/api/admin/apps/${encodeURIComponent(btn.dataset.delApp)}`, {
+            method: 'DELETE',
+            loadingText: `Deleting ${btn.dataset.name} & renumbering...`,
+          });
+          if (Array.isArray(res.apps)) {
+            state.apps = res.apps;
+            renderAppsTable();
+            renderNewAppsManager();
+          }
+          showToast('Application deleted & numbers updated sequentially!');
           loadAllData();
         } catch (err) {
           showToast(err.message, true);
@@ -371,6 +467,67 @@
   $('#appSearch').addEventListener('input', renderAppsTable);
   $('#appFilter').addEventListener('change', renderAppsTable);
 
+  // ===== NEW APPS PAGE MANAGER (/new-apps/index.html) =====
+  function renderNewAppsManager() {
+    const grid = $('#newAppsManagerGrid');
+    if (!grid) return;
+    const countEl = $('#newAppsCountPill');
+    const selectedCount = state.apps.filter((a) => a.is_new && a.is_active !== false).length;
+    if (countEl) countEl.textContent = `${selectedCount} on /new-apps/`;
+
+    const q = ($('#newAppsSearch')?.value || '').toLowerCase().trim();
+    let list = [...state.apps].sort((a, b) => {
+      if (Boolean(b.is_new) !== Boolean(a.is_new)) return b.is_new ? 1 : -1;
+      return (b.rank_order || 0) - (a.rank_order || 0);
+    });
+    if (q) {
+      list = list.filter((a) =>
+        String(a.name || '').toLowerCase().includes(q) ||
+        String(a.slug || '').toLowerCase().includes(q) ||
+        String(a.category || '').toLowerCase().includes(q)
+      );
+    }
+
+    if (!list.length) {
+      grid.innerHTML = '<p style="color:#94a3b8;grid-column:1/-1;text-align:center;">No matching apps found.</p>';
+      return;
+    }
+
+    grid.innerHTML = list.map((a) => `
+      <div class="na-toggle-card ${a.is_new ? 'is-on' : ''}">
+        <img src="${esc(resolveIconPreview(a.icon_url))}" alt="${esc(a.name)}" loading="lazy" />
+        <div class="na-card-meta">
+          <strong>${esc(a.name)}</strong>
+          <span>#${esc(a.rank_order)} • ₹${esc(a.bonus_amount)} bonus${a.is_active === false ? ' • Hidden' : ''}</span>
+        </div>
+        <button type="button" class="na-switch-btn ${a.is_new ? 'on' : ''}" data-na-toggle="${esc(a.id)}" data-na-next="${a.is_new ? '0' : '1'}" data-na-name="${esc(a.name)}">
+          ${a.is_new ? 'ON ✓' : 'OFF'}
+        </button>
+      </div>
+    `).join('');
+
+    grid.querySelectorAll('[data-na-toggle]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const nextVal = btn.dataset.naNext === '1';
+        try {
+          await api(`/api/admin/apps/${encodeURIComponent(btn.dataset.naToggle)}`, {
+            method: 'PUT',
+            body: JSON.stringify({ is_new: nextVal }),
+            loadingText: nextVal ? `Adding ${btn.dataset.naName} to /new-apps/...` : `Removing ${btn.dataset.naName} from /new-apps/...`,
+          });
+          showToast(nextVal ? `${btn.dataset.naName} added to /new-apps/!` : `${btn.dataset.naName} removed from /new-apps/.`);
+          loadAllData();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+  }
+
+  if ($('#newAppsSearch')) {
+    $('#newAppsSearch').addEventListener('input', renderNewAppsManager);
+  }
+
   // ===== APP MODAL (ADD / EDIT) =====
   const appModal = $('#appModal');
   function openAppModal(app = null) {
@@ -381,7 +538,10 @@
     $('#appRefUrl').value = app ? app.referral_url : '';
     $('#appIconUrl').value = app ? app.icon_url : 'assets/images/logo.jpeg';
     $('#appIconPreview').src = resolveIconPreview($('#appIconUrl').value);
-    $('#appRank').value = app ? app.rank_order : 1;
+    const nextNum = state.apps.length
+      ? Math.max(...state.apps.map((x) => Number(x.rank_order) || 0)) + 1
+      : 1;
+    $('#appRank').value = app ? app.rank_order : nextNum;
     $('#appCategory').value = app ? app.category : 'Rummy';
     $('#appBonusAmt').value = app ? app.bonus_amount : 50;
     $('#appBonusText').value = app ? app.bonus_text : '🎁 Sign Up Bonus ₹50';
@@ -445,14 +605,25 @@
       is_top_rated: $('#appTopRated').checked,
       is_popup: $('#appPopup').checked,
     };
+    const submitBtn = e.target.querySelector('button[type="submit"]');
     try {
-      if (id) {
-        await api(`/api/admin/apps/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(payload) });
-        showToast('Application updated successfully!');
-      } else {
-        await api('/api/admin/apps', { method: 'POST', body: JSON.stringify(payload) });
-        showToast('New application added!');
-      }
+      await withButtonLoading(submitBtn, id ? 'Updating...' : 'Saving...', async () => {
+        if (id) {
+          await api(`/api/admin/apps/${encodeURIComponent(id)}`, {
+            method: 'PUT',
+            body: JSON.stringify(payload),
+            loadingText: `Updating ${payload.name}...`,
+          });
+          showToast('Application updated successfully!');
+        } else {
+          await api('/api/admin/apps', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+            loadingText: `Adding ${payload.name}...`,
+          });
+          showToast('New application added!');
+        }
+      });
       closeAppModal();
       loadAllData();
     } catch (err) {
@@ -473,13 +644,20 @@
     });
   }
 
-  async function saveFormSettings(formEl, successMsg) {
+  async function saveFormSettings(formEl, successMsg, triggerBtn = null) {
     const payload = {};
     Array.from(formEl.elements).forEach((el) => {
       if (el.name) payload[el.name] = el.value;
     });
+    const btn = triggerBtn || formEl.querySelector('button[type="submit"]');
     try {
-      const res = await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) });
+      const res = await withButtonLoading(btn, 'Saving...', () =>
+        api('/api/admin/settings', {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+          loadingText: 'Saving settings to Supabase...',
+        })
+      );
       state.settings = res.settings || state.settings;
       showToast(successMsg);
     } catch (err) {
@@ -534,24 +712,30 @@
     }));
   }
 
-  $('#saveFeatureTabsBtn').addEventListener('click', async () => {
+  $('#saveFeatureTabsBtn').addEventListener('click', async (e) => {
     try {
-      await api('/api/admin/tabs/feature_tabs', {
-        method: 'PUT',
-        body: JSON.stringify({ tabs: readTabEditor('#featureTabsEditor') }),
-      });
+      await withButtonLoading(e.currentTarget, 'Saving...', () =>
+        api('/api/admin/tabs/feature_tabs', {
+          method: 'PUT',
+          body: JSON.stringify({ tabs: readTabEditor('#featureTabsEditor') }),
+          loadingText: 'Saving Feature Tabs...',
+        })
+      );
       showToast('Feature tabs updated!');
     } catch (err) {
       showToast(err.message, true);
     }
   });
 
-  $('#saveGuideTabsBtn').addEventListener('click', async () => {
+  $('#saveGuideTabsBtn').addEventListener('click', async (e) => {
     try {
-      await saveFormSettings($('#guideHeaderForm'), 'Guide header saved!');
-      await api('/api/admin/tabs/guide_tabs', {
-        method: 'PUT',
-        body: JSON.stringify({ tabs: readTabEditor('#guideTabsEditor') }),
+      await withButtonLoading(e.currentTarget, 'Saving...', async () => {
+        await saveFormSettings($('#guideHeaderForm'), 'Guide header saved!');
+        await api('/api/admin/tabs/guide_tabs', {
+          method: 'PUT',
+          body: JSON.stringify({ tabs: readTabEditor('#guideTabsEditor') }),
+          loadingText: 'Saving Player Guide...',
+        });
       });
       showToast('Player guide tabs updated!');
     } catch (err) {
@@ -623,14 +807,25 @@
       answer: $('#faqAnswer').value.trim(),
       is_active: $('#faqActive').checked,
     };
+    const submitBtn = e.target.querySelector('button[type="submit"]');
     try {
-      if (id) {
-        await api(`/api/admin/faqs/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(payload) });
-        showToast('FAQ updated!');
-      } else {
-        await api('/api/admin/faqs', { method: 'POST', body: JSON.stringify(payload) });
-        showToast('FAQ added!');
-      }
+      await withButtonLoading(submitBtn, id ? 'Updating...' : 'Saving...', async () => {
+        if (id) {
+          await api(`/api/admin/faqs/${encodeURIComponent(id)}`, {
+            method: 'PUT',
+            body: JSON.stringify(payload),
+            loadingText: 'Updating FAQ...',
+          });
+          showToast('FAQ updated!');
+        } else {
+          await api('/api/admin/faqs', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+            loadingText: 'Adding FAQ...',
+          });
+          showToast('FAQ added!');
+        }
+      });
       closeFaqModal();
       loadAllData();
     } catch (err) {

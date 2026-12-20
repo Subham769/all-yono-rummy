@@ -108,7 +108,7 @@
                 <div style="font-size:11.5px;font-weight:700;color:#dc2626;">${esc(a.bonus_text)}</div>
                 <div style="font-size:11px;font-weight:600;color:#2563eb;">${esc(a.min_withdrawal)}</div>
               </div>
-              <a href="/go/${encodeURIComponent(a.slug)}" target="_blank" rel="noopener noreferrer nofollow" style="background:#000000;color:#ffffff;font-size:11px;font-weight:700;padding:8px 12px;border-radius:6px;white-space:nowrap;text-decoration:none;">Download</a>
+              <a href="/${encodeURIComponent(a.detail_page_slug || a.slug)}/index.html" style="background:#000000;color:#ffffff;font-size:11px;font-weight:700;padding:8px 12px;border-radius:6px;white-space:nowrap;text-decoration:none;">Download</a>
             </div>
           `).join('')}
         </div>
@@ -122,9 +122,9 @@
   document.addEventListener('DOMContentLoaded', () => {
     const slug = getCurrentSlug();
     syncSiteSettings();
-    if (slug === 'new-apps' || slug === 'all-diwa-rummy') {
+    if (slug === 'all-diwa-rummy') {
       injectLiveAppsGrid(slug);
-    } else if (slug && slug !== 'contact-us-2' && slug !== 'disclaimer') {
+    } else if (slug && slug !== 'new-apps' && slug !== 'contact-us-2' && slug !== 'disclaimer') {
       syncAppDetailPage(slug);
     }
   });

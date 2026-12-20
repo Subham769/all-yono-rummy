@@ -734,6 +734,12 @@
     scrollbar-width: none;
   }
 
+  .filter-bar-wrapper.filter-bar-top {
+    margin-top: 10px;
+    margin-bottom: 4px;
+    padding: 2px 2px 6px 2px;
+  }
+
   .filter-bar-wrapper::-webkit-scrollbar {
     display: none;
   }
@@ -1031,47 +1037,42 @@ a {
   padding: 12px 10px 8px 10px;
 }
 
-/* ===== RANKED APP LIST (EXACT ELEMENTOR CARD LAYOUT) ===== */
+/* ===== RANKED APP LIST (MATCHES new-apps/index.html BANNER CARD DESIGN) ===== */
 .apps-list-container {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 0;
-  padding: 0 4px;
+  gap: 11px;
+  padding: 6px 8px;
 }
 
 .app-list-row {
   display: flex;
   flex-direction: row;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: space-between;
   width: 100%;
-  padding: 8px 12px;
-  gap: 10px;
+  padding: 14px 20px;
+  gap: 14px;
   background: #ffffff;
-  border-bottom: 1px solid #f1f5f9;
-  transition: background-color 0.15s ease;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.035);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .app-list-row:hover {
-  background-color: #f8fafc;
+  background-color: #ffffff;
+  border-color: #10b981;
+  box-shadow: 0 10px 22px rgba(16, 185, 129, 0.12);
 }
 
-.app-rank-col {
-  width: 28px;
-  flex-shrink: 0;
+.app-card-left {
   display: flex;
   align-items: center;
-  justify-content: center;
-}
-
-.app-rank-num {
-  font-family: "Montserrat", "Roboto", sans-serif;
-  font-size: 15px;
-  font-weight: 500;
-  color: #111827;
-  margin: 0;
-  line-height: 1;
+  gap: 16px;
+  flex: 1;
+  min-width: 0;
 }
 
 .app-icon-col {
@@ -1093,8 +1094,8 @@ a {
   width: 68px;
   height: 68px;
   object-fit: cover;
-  border-radius: 12px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  border-radius: 16px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.09);
 }
 
 .app-meta-col {
@@ -1102,21 +1103,21 @@ a {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  text-align: center;
-  gap: 3px;
-  padding: 0 6px;
+  text-align: left;
+  gap: 5px;
+  padding: 0;
 }
 
 .app-title-heading {
   margin: 0;
-  font-family: "Montserrat", sans-serif;
-  font-size: 15px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Montserrat", sans-serif;
+  font-size: 19px;
   font-weight: 700;
-  color: #000000;
+  color: #0f172a;
   line-height: 1.2;
-  text-transform: uppercase;
+  text-transform: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1124,33 +1125,51 @@ a {
 }
 
 .app-title-heading a {
-  color: #000000;
+  color: #0f172a;
+}
+
+.app-players-row {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #64748b;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.app-players-row i {
+  color: #7c3aed;
+  font-size: 14px;
+  flex-shrink: 0;
 }
 
 .app-bonus-heading {
   margin: 0;
-  font-family: "Montserrat", sans-serif;
-  font-size: 12px;
-  font-weight: 700;
-  color: #ff0000;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #059669;
   line-height: 1.2;
+  white-space: nowrap;
 }
 
 .app-bonus-heading a {
-  color: #ff0000;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #059669;
 }
 
-.app-wd-heading {
-  margin: 0;
-  font-family: "Montserrat", "Roboto", sans-serif;
-  font-size: 11px;
-  font-weight: 600;
-  color: #0038ff;
-  line-height: 1.2;
-}
-
-.app-wd-heading a {
-  color: #0038ff;
+.app-bonus-heading i {
+  color: #10b981;
+  font-size: 14px;
+  flex-shrink: 0;
 }
 
 .app-action-col {
@@ -1164,69 +1183,82 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: #000000;
-  color: #ffffff;
-  font-family: "Roboto", sans-serif;
-  font-size: 12px;
+  gap: 7px;
+  background-color: #10b981;
+  color: #ffffff !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14.5px;
   font-weight: 600;
-  letter-spacing: 0.6px;
-  padding: 10px 18px;
-  border-radius: 5px;
+  letter-spacing: 0.2px;
+  padding: 11px 22px;
+  border-radius: 13px;
   white-space: nowrap;
-  transition: transform 0.15s ease, background-color 0.2s ease;
+  transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .app-download-btn:hover {
-  background-color: #045235;
+  background-color: #059669;
   transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(16, 185, 129, 0.35);
 }
 
-/* Desktop polish keeping exact mobile-first row structure */
+.app-download-btn i {
+  font-size: 14px;
+}
+
+/* Desktop 2-column grid */
 @media (min-width: 768px) {
   .apps-list-container {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 10px 16px;
-    padding: 8px 10px;
-  }
-
-  .app-list-row {
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 10px 14px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    gap: 14px 18px;
+    padding: 10px 10px;
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 576px) {
+  .apps-list-container {
+    gap: 10px;
+    padding: 6px 8px;
+  }
   .app-list-row {
-    padding: 7px 6px;
-    gap: 6px;
+    padding: 13px 14px;
+    border-radius: 16px;
+    gap: 10px;
   }
-  .app-rank-col {
-    width: 22px;
-  }
-  .app-rank-num {
-    font-size: 14px;
+  .app-card-left {
+    gap: 12px;
   }
   .app-icon-col,
   .app-icon-col a,
   .app-icon-col img {
     width: 58px;
     height: 58px;
+    border-radius: 14px;
+  }
+  .app-meta-col {
+    gap: 4px;
   }
   .app-title-heading {
-    font-size: 13.5px;
+    font-size: 16.5px;
   }
+  .app-players-row,
   .app-bonus-heading {
-    font-size: 10.5px;
+    font-size: 12.5px;
+    gap: 6px;
   }
-  .app-wd-heading {
-    font-size: 10px;
+  .app-players-row i,
+  .app-bonus-heading i {
+    font-size: 12.5px;
   }
   .app-download-btn {
-    font-size: 11px;
-    padding: 8px 12px;
+    font-size: 13px;
+    padding: 10px 14px;
+    border-radius: 11px;
+    gap: 5px;
+  }
+  .app-download-btn i {
+    font-size: 12.5px;
   }
 }
 
@@ -1512,17 +1544,15 @@ a {
   100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-/* Header & Hero animations */
+/* Header & Hero animations (no jump/flash on page refresh!) */
 .top-header-bar {
   position: sticky;
   top: 0;
   z-index: 100;
-  animation: fadeSlideUp 0.45s ease both;
 }
 .hero-banner-card {
   position: relative;
   overflow: hidden;
-  animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .hero-banner-card::after {
   content: '';
@@ -1542,7 +1572,6 @@ a {
   position: relative;
   overflow: hidden;
   transition: transform 0.22s ease, box-shadow 0.22s ease;
-  animation: fadeSlideUp 0.6s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .action-btn:hover {
   transform: translateY(-3px) scale(1.015);
@@ -1553,10 +1582,9 @@ a {
   animation: badgePulse 2s ease-in-out infinite;
 }
 
-/* App Card smooth hover & reveal animations */
+/* App Card smooth hover animations (no re-render flash on refresh!) */
 .app-list-row {
   transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
-  animation: fadeSlideUp 0.45s ease both;
 }
 .app-list-row:hover {
   transform: translateY(-3px);
@@ -1792,6 +1820,31 @@ a {
   transform: translateY(-2px) scale(1.02);
   box-shadow: 0 12px 28px rgba(0, 230, 118, 0.55);
 }
+.pop-tg-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #0088cc 0%, #00a8e8 100%);
+  color: #ffffff !important;
+  font-family: "Montserrat", sans-serif;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.25px;
+  box-shadow: 0 6px 18px rgba(0, 136, 204, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.pop-tg-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 136, 204, 0.5);
+}
+.pop-tg-btn i {
+  font-size: 17px;
+}
 .pop-secondary-actions {
   display: flex;
   justify-content: center;
@@ -1987,6 +2040,10 @@ a {
   .pop-cta-btn {
     font-size: 12px !important;
     padding: 12px 14px !important;
+  }
+  .pop-tg-btn {
+    font-size: 12px !important;
+    padding: 11px 14px !important;
   }
 }
 

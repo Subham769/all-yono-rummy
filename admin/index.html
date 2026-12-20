@@ -8,9 +8,18 @@
   <link rel="icon" href="/assets/images/cropped-all_yono_app_512x512-32x32.png" sizes="32x32" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Montserrat:600,700,800,900|Inter:400,500,600,700&display=swap" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-  <link rel="stylesheet" href="/admin/admin.css?v=3" />
+  <link rel="stylesheet" href="/admin/admin.css?v=5" />
 </head>
 <body>
+
+  <!-- ================= GLOBAL LOADING BAR & ACTION OVERLAY ================= -->
+  <div id="topLoadingBar" class="top-loading-bar hidden" aria-hidden="true"></div>
+  <div id="savingOverlay" class="saving-overlay hidden" role="status" aria-live="polite">
+    <div class="saving-pill">
+      <div class="saving-spinner"></div>
+      <span id="savingText">Processing...</span>
+    </div>
+  </div>
 
   <!-- ================= 4-DIGIT PIN LOCK SCREEN ================= -->
   <div id="pinScreen" class="pin-screen">
@@ -56,6 +65,7 @@
       <nav class="sidebar-nav">
         <button class="nav-item active" data-tab="dashboard"><i class="fa-solid fa-chart-line"></i> Dashboard</button>
         <button class="nav-item" data-tab="apps"><i class="fa-solid fa-gamepad"></i> Applications</button>
+        <button class="nav-item" data-tab="newapps"><i class="fa-solid fa-fire"></i> New Apps Page</button>
         <button class="nav-item" data-tab="settings"><i class="fa-solid fa-sliders"></i> Site &amp; Branding</button>
         <button class="nav-item" data-tab="seo"><i class="fa-solid fa-magnifying-glass-chart"></i> SEO &amp; Ranking</button>
         <button class="nav-item" data-tab="notices"><i class="fa-solid fa-triangle-exclamation"></i> Notices &amp; Legal</button>
@@ -165,6 +175,21 @@
                 <tbody id="appsTableBody"></tbody>
               </table>
             </div>
+          </div>
+        </section>
+
+        <!-- TAB: NEW APPS PAGE MANAGER (/new-apps/index.html) -->
+        <section id="tab-newapps" class="admin-section">
+          <div class="panel">
+            <div class="panel-header wrap">
+              <div class="search-group">
+                <input type="text" id="newAppsSearch" placeholder="Search apps to show or hide on /new-apps/..." class="input-ctrl" />
+                <span id="newAppsCountPill" class="db-badge">0 on /new-apps/</span>
+              </div>
+              <a href="/new-apps/index.html" target="_blank" class="btn-secondary"><i class="fa-solid fa-arrow-up-right-from-square"></i> View /new-apps/</a>
+            </div>
+            <p class="hint-banner"><i class="fa-solid fa-fire"></i> Toggle any app <strong>ON</strong> to show it on <code>/new-apps/index.html</code> (top 3 also fill the <strong>Top Rated Podium</strong>). Toggle <strong>OFF</strong> to remove it immediately.</p>
+            <div id="newAppsManagerGrid" class="newapps-manager-grid"></div>
           </div>
         </section>
 
@@ -326,7 +351,7 @@
               <img id="appIconPreview" src="/assets/images/logo.jpeg" alt="Preview" class="icon-preview" />
             </div>
           </label>
-          <label class="field"><span>Rank Order (1 = Top of List)</span><input id="appRank" type="number" min="1" class="input-ctrl" value="1" /></label>
+          <label class="field"><span>App Number (bottom in Admin, top on Site)</span><input id="appRank" type="number" min="1" class="input-ctrl" value="1" /></label>
           <label class="field">
             <span>Category</span>
             <select id="appCategory" class="input-ctrl">
@@ -385,6 +410,6 @@
     </div>
   </div>
 
-  <script src="/admin/admin.js?v=3"></script>
+  <script src="/admin/admin.js?v=7"></script>
 </body>
 </html>

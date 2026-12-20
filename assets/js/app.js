@@ -9,6 +9,7 @@
 
   const state = {
     apps: [],
+    settings: {},
     activeFilter: 'all',
     searchQuery: '',
   };
@@ -49,6 +50,7 @@
 
   function renderSettings(s) {
     if (!s) return;
+    state.settings = s;
     if (s.site_title) document.title = s.site_title;
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc && s.meta_description) metaDesc.setAttribute('content', s.meta_description);
@@ -77,6 +79,7 @@
     }
 
     setHref('navTelegram', s.telegram_url);
+    setHref('popTelegramBtn', s.telegram_url);
     setHref('communityBtn', s.telegram_url);
     setHref('footerTelegram', s.telegram_url);
     const floatTg = document.getElementById('floatingTelegramBtn');
@@ -137,7 +140,8 @@
     } else if (state.activeFilter === 'diwa') {
       rows = rows.filter((a) => a.is_diwa);
     } else {
-      rows.sort((a, b) => (a.rank_order || 999) - (b.rank_order || 999));
+      // Highest rank_order (newest app added at bottom in Admin) appears FIRST at TOP of main page!
+      rows.sort((a, b) => (b.rank_order || 0) - (a.rank_order || 0));
     }
 
     const countEl = document.getElementById('appsCountPill');
@@ -149,29 +153,37 @@
     }
 
     list.innerHTML = rows.map((a, idx) => {
-      const rank = state.activeFilter === 'all' ? (a.rank_order || idx + 1) : (idx + 1);
-      const dlHref = appDownloadHref(a);
       const detHref = appDetailHref(a);
-      const isExt = /^https?:\/\//i.test(dlHref) || dlHref.startsWith('/go/');
-      const targetAttr = isExt ? ' target="_blank" rel="noopener noreferrer nofollow"' : '';
       const delay = Math.min(idx, 10) * 35;
+      const playersLabel = `${String(a.players_count || '150.0K').replace(/\s*players$/i, '')} players`;
+      const bonusLabel = a.bonus_amount ? `Signup Bonus ₹${a.bonus_amount}` : String(a.bonus_text || '').replace(/^🎁\s*/, '');
       return `
         <div class="app-list-row" style="animation-delay:${delay}ms" data-bonus="${esc(a.bonus_amount || 0)}" data-rank="${esc(a.rank_order || idx + 1)}">
-          <div class="app-rank-col">
-            <h2 class="app-rank-num">${esc(rank)}</h2>
-          </div>
-          <div class="app-icon-col">
-            <a href="${esc(detHref)}">
-              <img src="${esc(safeImg(a.icon_url))}" alt="${esc(a.name)}" loading="lazy" decoding="async" width="68" height="68" />
-            </a>
-          </div>
-          <div class="app-meta-col">
-            <h3 class="app-title-heading"><a href="${esc(detHref)}">${esc(a.name)}</a></h3>
-            <h2 class="app-bonus-heading"><a href="${esc(dlHref)}"${targetAttr}>${esc(a.bonus_text)}</a></h2>
-            <h3 class="app-wd-heading"><a href="${esc(dlHref)}"${targetAttr}>${esc(a.min_withdrawal)}</a></h3>
+          <div class="app-card-left">
+            <div class="app-icon-col">
+              <a href="${esc(detHref)}">
+                <img src="${esc(safeImg(a.icon_url))}" alt="${esc(a.name)}" loading="lazy" decoding="async" width="68" height="68" />
+              </a>
+            </div>
+            <div class="app-meta-col">
+              <h2 class="app-title-heading"><a href="${esc(detHref)}">${esc(a.name)}</a></h2>
+              <div class="app-players-row">
+                <i class="fa-solid fa-user-group"></i>
+                <span>${esc(playersLabel)}</span>
+              </div>
+              <div class="app-bonus-heading">
+                <a href="${esc(detHref)}">
+                  <i class="fa-solid fa-gift"></i>
+                  <span>${esc(bonusLabel)}</span>
+                </a>
+              </div>
+            </div>
           </div>
           <div class="app-action-col">
-            <a class="app-download-btn" href="${esc(dlHref)}"${targetAttr}>Download</a>
+            <a class="app-download-btn" href="${esc(detHref)}">
+              <span>Download</span>
+              <i class="fa-solid fa-arrow-down"></i>
+            </a>
           </div>
         </div>
       `;
@@ -193,11 +205,28 @@
     track.innerHTML = renderSet(items) + renderSet(items);
   }
 
+  function wireTabClicks(btnWrap, contentWrap, btnAttr, panelAttr) {
+    if (!btnWrap || !contentWrap) return;
+    btnWrap.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.onclick = () => {
+        const idx = btn.getAttribute(btnAttr);
+        btnWrap.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        contentWrap.querySelectorAll('.tab-content').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        const panel = contentWrap.querySelector(`[${panelAttr}="${idx}"]`);
+        if (panel) panel.classList.add('active');
+      };
+    });
+  }
+
   function renderFeatureTabs(tabs) {
     const btnWrap = document.getElementById('featureTabButtons');
     const contentWrap = document.getElementById('featureTabContents');
     if (!btnWrap || !contentWrap || !tabs?.length) return;
-
+    if (btnWrap.children.length > 0 && contentWrap.children.length > 0) {
+      wireTabClicks(btnWrap, contentWrap, 'data-ft-idx', 'data-ft-panel');
+      return;
+    }
     btnWrap.innerHTML = tabs.map((t, i) => `
       <button type="button" class="tab-btn${i === 0 ? ' active' : ''}" data-ft-idx="${i}">${esc(t.tab_label)}</button>
     `).join('');
@@ -206,24 +235,17 @@
         <strong>${esc(t.heading)}</strong> ${esc(t.body)}
       </div>
     `).join('');
-
-    btnWrap.querySelectorAll('.tab-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = btn.dataset.ftIdx;
-        btnWrap.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
-        contentWrap.querySelectorAll('.tab-content').forEach((p) => p.classList.remove('active'));
-        btn.classList.add('active');
-        const panel = contentWrap.querySelector(`[data-ft-panel="${idx}"]`);
-        if (panel) panel.classList.add('active');
-      });
-    });
+    wireTabClicks(btnWrap, contentWrap, 'data-ft-idx', 'data-ft-panel');
   }
 
   function renderGuideTabs(tabs) {
     const btnWrap = document.getElementById('guideTabButtons');
     const contentWrap = document.getElementById('guideTabContents');
     if (!btnWrap || !contentWrap || !tabs?.length) return;
-
+    if (btnWrap.children.length > 0 && contentWrap.children.length > 0) {
+      wireTabClicks(btnWrap, contentWrap, 'data-gt-idx', 'data-gt-panel');
+      return;
+    }
     btnWrap.innerHTML = tabs.map((t, i) => `
       <button type="button" class="tab-btn${i === 0 ? ' active' : ''}" data-gt-idx="${i}">${esc(t.tab_label)}</button>
     `).join('');
@@ -232,33 +254,25 @@
         <strong>${esc(t.heading)}</strong> ${esc(t.body)}
       </div>
     `).join('');
-
-    btnWrap.querySelectorAll('.tab-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = btn.dataset.gtIdx;
-        btnWrap.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
-        contentWrap.querySelectorAll('.tab-content').forEach((p) => p.classList.remove('active'));
-        btn.classList.add('active');
-        const panel = contentWrap.querySelector(`[data-gt-panel="${idx}"]`);
-        if (panel) panel.classList.add('active');
-      });
-    });
+    wireTabClicks(btnWrap, contentWrap, 'data-gt-idx', 'data-gt-panel');
   }
 
   function renderFaqs(faqs) {
     const wrap = document.getElementById('faqList');
     if (!wrap || !faqs?.length) return;
-    wrap.innerHTML = faqs.map((f, i) => `
-      <div class="faq-item${i === 0 ? ' open' : ''}">
-        <button type="button" class="faq-question">${esc(f.question)}</button>
-        <div class="faq-answer">${esc(f.answer)}</div>
-      </div>
-    `).join('');
+    if (wrap.querySelectorAll('.faq-item').length === 0) {
+      wrap.innerHTML = faqs.map((f, i) => `
+        <div class="faq-item${i === 0 ? ' open' : ''}">
+          <button type="button" class="faq-question">${esc(f.question)}</button>
+          <div class="faq-answer">${esc(f.answer)}</div>
+        </div>
+      `).join('');
+    }
     wrap.querySelectorAll('.faq-question').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.onclick = () => {
         const item = btn.closest('.faq-item');
         if (item) item.classList.toggle('open');
-      });
+      };
     });
   }
 
@@ -321,10 +335,6 @@
           b.classList.toggle('active', b.dataset.filterBtn === filter);
         });
         renderApps();
-        if (btn.closest('.filter-bar-wrapper')) {
-          const list = document.getElementById('all-apps-list');
-          if (list) list.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
       });
     });
   }
@@ -359,6 +369,10 @@
     document.getElementById('popMinWd').textContent = app.min_withdrawal || 'Min Withdrawal ₹100';
     document.getElementById('popCtaText').textContent = data.cta_text || 'Download Now & Claim Bonus';
     document.getElementById('popDownloadBtn').href = appDownloadHref(app);
+    const popTg = document.getElementById('popTelegramBtn');
+    if (popTg && state.settings && state.settings.telegram_url) {
+      popTg.href = safeLink(state.settings.telegram_url);
+    }
 
     const detailLink = document.getElementById('popDetailLink');
     const popSlug = app.detail_page_slug || app.slug;
@@ -399,8 +413,18 @@
       renderGuideTabs(siteRes.guide_tabs);
       renderFaqs(siteRes.faqs);
       state.apps = appsRes.apps || [];
-      renderApps();
-      renderSlider();
+      // Skip wiping SSR cards on initial load only when server already rendered the matching banner-v2 layout
+      const listEl = document.getElementById('all-apps-list');
+      const hasSsrApps =
+        Boolean(listEl && listEl.getAttribute('data-ssr-layout') === 'banner-v2') &&
+        document.querySelectorAll('#all-apps-list .app-card-left').length > 0;
+      if (!hasSsrApps || state.searchQuery || state.activeFilter !== 'all') {
+        renderApps();
+      }
+      const hasSsrSlider = document.querySelectorAll('#sliderTrack .app-card-item').length > 0;
+      if (!hasSsrSlider) {
+        renderSlider();
+      }
       if (popupRes) openPopularPopup(popupRes);
     } catch (err) {
       const list = document.getElementById('all-apps-list');
