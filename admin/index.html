@@ -8,7 +8,7 @@
   <link rel="icon" href="/assets/images/cropped-all_yono_app_512x512-32x32.png" sizes="32x32" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Montserrat:600,700,800,900|Inter:400,500,600,700&display=swap" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-  <link rel="stylesheet" href="/admin/admin.css?v=6" />
+  <link rel="stylesheet" href="/admin/admin.css?v=7" />
 </head>
 <body>
 
@@ -52,14 +52,18 @@
   <!-- ================= AUTHENTICATED ADMIN SHELL ================= -->
   <div id="adminShell" class="admin-shell hidden">
 
+    <!-- SIDEBAR BACKDROP (Mobile) -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+
     <!-- SIDEBAR -->
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-brand">
         <img src="/assets/images/logo.jpeg" alt="Logo" />
-        <div>
+        <div class="sidebar-brand-text">
           <h2>AL YONO</h2>
           <span>Admin Console</span>
         </div>
+        <button type="button" id="sidebarCloseBtn" class="sidebar-close-btn" aria-label="Close menu">&times;</button>
       </div>
 
       <nav class="sidebar-nav">
@@ -113,7 +117,7 @@
             <div class="panel">
               <div class="panel-header"><h3><i class="fa-solid fa-trophy"></i> Top Clicked Apps</h3></div>
               <div class="table-wrap">
-                <table class="data-table">
+                <table class="data-table apps-table">
                   <thead><tr><th>App</th><th>Clicks</th><th>Referral Link</th></tr></thead>
                   <tbody id="topAppsTable"></tbody>
                 </table>
@@ -122,7 +126,7 @@
             <div class="panel">
               <div class="panel-header"><h3><i class="fa-solid fa-clock-rotate-left"></i> Recent Click Activity</h3></div>
               <div class="table-wrap">
-                <table class="data-table">
+                <table class="data-table apps-table">
                   <thead><tr><th>App</th><th>Time</th></tr></thead>
                   <tbody id="recentClicksTable"></tbody>
                 </table>
@@ -159,7 +163,7 @@
             </div>
             <p class="hint-banner"><i class="fa-solid fa-link"></i> Apps use <strong>referral links only</strong> — no APK files are uploaded or stored. Click the <i class="fa-solid fa-bolt"></i> button on any app to make it the homepage opening popup.</p>
             <div class="table-wrap">
-              <table class="data-table">
+              <table class="data-table apps-table">
                 <thead>
                   <tr>
                     <th>#</th>
@@ -422,6 +426,6 @@
     </div>
   </div>
 
-  <script src="/admin/admin.js?v=8"></script>
+  <script src="/admin/admin.js?v=9"></script>
 </body>
 </html>

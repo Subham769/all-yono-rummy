@@ -224,6 +224,19 @@
     security: 'PIN & Database',
   };
 
+  function openSidebar() {
+    $('#sidebar').classList.add('open');
+    const bd = $('#sidebarBackdrop');
+    if (bd) bd.classList.remove('hidden');
+    if (window.innerWidth <= 900) document.body.style.overflow = 'hidden';
+  }
+  function closeSidebar() {
+    $('#sidebar').classList.remove('open');
+    const bd = $('#sidebarBackdrop');
+    if (bd) bd.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
   $$('.nav-item').forEach((btn) => {
     btn.addEventListener('click', () => {
       const tab = btn.dataset.tab;
@@ -233,12 +246,18 @@
       const section = $('#tab-' + tab);
       if (section) section.classList.add('active');
       $('#pageHeading').textContent = pageTitles[tab] || 'Admin';
-      $('#sidebar').classList.remove('open');
+      closeSidebar();
     });
   });
 
   $('#mobileMenuBtn').addEventListener('click', () => {
-    $('#sidebar').classList.toggle('open');
+    if ($('#sidebar').classList.contains('open')) closeSidebar();
+    else openSidebar();
+  });
+  if ($('#sidebarCloseBtn')) $('#sidebarCloseBtn').addEventListener('click', closeSidebar);
+  if ($('#sidebarBackdrop')) $('#sidebarBackdrop').addEventListener('click', closeSidebar);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && $('#sidebar').classList.contains('open')) closeSidebar();
   });
 
   $('#refreshBtn').addEventListener('click', (e) => {
