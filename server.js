@@ -66,6 +66,8 @@ app.use(
         fontSrc: ["'self'", 'https://fonts.gstatic.com', 'https://cdnjs.cloudflare.com', 'data:'],
         imgSrc: ["'self'", 'data:', 'https:', 'http:'],
         connectSrc: ["'self'"],
+        manifestSrc: ["'self'"],
+        workerSrc: ["'self'"],
         objectSrc: ["'none'"],
         baseUri: ["'self'"],
         frameAncestors: ["'self'"],
@@ -76,6 +78,7 @@ app.use(
   })
 );
 
+app.use('/api/admin/upload-icon', express.json({ limit: '4mb' }));
 app.use(express.json({ limit: '1mb' }));
 
 // Block direct web access to backend/sensitive files & folders
@@ -256,6 +259,28 @@ app.get(['/llm.xml', '/llms.xml'], async (req, res) => {
     console.error('[SEO] llm.xml error:', err.message);
     res.status(500).type('text/plain').send('Failed to load llm.xml');
   }
+});
+
+// =====================================================================
+// PWA ROUTES: manifest.webmanifest, sw.js & offline.html
+// =====================================================================
+app.get('/manifest.webmanifest', (req, res) => {
+  res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(path.join(__dirname, 'manifest.webmanifest'));
+});
+
+app.get('/sw.js', (req, res) => {
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Service-Worker-Allowed', '/');
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.sendFile(path.join(__dirname, 'sw.js'));
+});
+
+app.get('/offline.html', (req, res) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.sendFile(path.join(__dirname, 'offline.html'));
 });
 
 // =====================================================================
@@ -716,6 +741,44 @@ app.put('/api/admin/apps/:id', requireAdmin, async (req, res) => {
   }
 });
 
+// Magic-byte image signature verification (prevents disguised HTML/SVG/executables)
+function detectImageMime(buf) {
+  if (!buf || buf.length < 16) return null;
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'image/png';
+  // JPEG: FF D8 FF
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  // GIF: GIF8
+  if (buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38) return 'image/gif';
+  // WEBP: RIFF....WEBP
+  if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  return null;
+}
+
+app.post('/api/admin/upload-icon', requireAdmin, async (req, res) => {
+  try {
+    const dataUrl = String(req.body?.data_url || '').trim();
+    const filename = String(req.body?.filename || 'icon').trim().slice(0, 100);
+    const m = dataUrl.match(/^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/i);
+    if (!m) {
+      return res.status(400).json({ error: 'Please select a valid PNG, JPG, WebP, or GIF image file.' });
+    }
+    const buffer = Buffer.from(m[2].replace(/\s+/g, ''), 'base64');
+    if (buffer.length < 16 || buffer.length > 2 * 1024 * 1024) {
+      return res.status(400).json({ error: 'Icon file must be under 2 MB.' });
+    }
+    const detectedMime = detectImageMime(buffer);
+    if (!detectedMime) {
+      return res.status(400).json({ error: 'Invalid or corrupted image file.' });
+    }
+    const uploaded = await db.uploadAppIcon({ buffer, mimeType: detectedMime, filename });
+    return res.json({ ok: true, url: uploaded.url });
+  } catch (err) {
+    console.error('[ADMIN] Icon upload error:', err.message);
+    return res.status(500).json({ error: 'Failed to upload icon. Please try again.' });
+  }
+});
+
 app.post('/api/admin/apps/:id/set-popup', requireAdmin, async (req, res) => {
   try {
     const updated = await db.setPopupApp(req.params.id);
@@ -895,7 +958,7 @@ app.use(express.static(path.join(__dirname), {
 // DYNAMIC APP DETAIL PAGE (spin-dost style) FOR ANY NEWLY ADDED APP
 // Opens at /<slug>/index.html, /<slug>/, or /<slug>
 // =====================================================================
-const RESERVED_SLUGS = new Set(['admin', 'api', 'go', 'assets', 'lib', 'data', 'supabase', 'scripts', 'node_modules', 'sitemap.xml', 'robots.txt', 'llm.xml', 'llms.xml', 'favicon.ico']);
+const RESERVED_SLUGS = new Set(['admin', 'api', 'go', 'assets', 'lib', 'data', 'supabase', 'scripts', 'node_modules', 'sitemap.xml', 'robots.txt', 'llm.xml', 'llms.xml', 'favicon.ico', 'manifest.webmanifest', 'sw.js', 'offline.html']);
 
 async function tryRenderDynamicAppPage(req, res, next) {
   const rawSlug = String(req.params.slug || '').toLowerCase().trim();

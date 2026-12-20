@@ -538,6 +538,8 @@
     $('#appRefUrl').value = app ? app.referral_url : '';
     $('#appIconUrl').value = app ? app.icon_url : 'assets/images/logo.jpeg';
     $('#appIconPreview').src = resolveIconPreview($('#appIconUrl').value);
+    if ($('#appIconFile')) $('#appIconFile').value = '';
+    setIconStatus('PNG, JPG, WebP, GIF (max 2 MB)', '');
     const nextNum = state.apps.length
       ? Math.max(...state.apps.map((x) => Number(x.rank_order) || 0)) + 1
       : 1;
@@ -576,9 +578,108 @@
   $('#appWdAmt').addEventListener('input', () => {
     $('#appWdText').value = `Min Withdrawal ₹${$('#appWdAmt').value || 100}`;
   });
+  function setIconStatus(msg, cls = '') {
+    const el = $('#appIconUploadStatus');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'icon-upload-status' + (cls ? ` ${cls}` : '');
+  }
+
+  // Client-side resize & compress (keeps PNG/WebP transparency, makes phone photos tiny & fast!)
+  function compressIconFile(file, maxSize = 256) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Could not read file.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Invalid image file.'));
+        img.onload = () => {
+          const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const outMime = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+          const outDataUrl = outMime === 'image/jpeg'
+            ? canvas.toDataURL('image/jpeg', 0.88)
+            : canvas.toDataURL('image/png');
+          resolve(outDataUrl);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   $('#appIconUrl').addEventListener('input', () => {
     $('#appIconPreview').src = resolveIconPreview($('#appIconUrl').value.trim());
   });
+
+  if ($('#appIconPickBtn') && $('#appIconFile')) {
+    $('#appIconPickBtn').addEventListener('click', (e) => {
+      e.preventDefault();
+      $('#appIconFile').click();
+    });
+    $('#appIconFile').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
+        setIconStatus('Only PNG, JPG, WebP, or GIF allowed.', 'err');
+        showToast('Please choose a PNG, JPG, WebP, or GIF image.', true);
+        e.target.value = '';
+        return;
+      }
+      if (file.size > 8 * 1024 * 1024) {
+        setIconStatus('File too large (max 8 MB raw).', 'err');
+        showToast('Image file is too large (max 8 MB).', true);
+        e.target.value = '';
+        return;
+      }
+      const pickBtn = $('#appIconPickBtn');
+      try {
+        setIconStatus('Uploading icon...', '');
+        const dataUrl = file.type === 'image/gif' && file.size <= 1.8 * 1024 * 1024
+          ? await new Promise((res, rej) => {
+              const r = new FileReader();
+              r.onload = () => res(r.result);
+              r.onerror = () => rej(new Error('Could not read GIF file.'));
+              r.readAsDataURL(file);
+            })
+          : await compressIconFile(file, 256);
+
+        // Instant local preview while uploading
+        $('#appIconPreview').src = dataUrl;
+        const result = await withButtonLoading(pickBtn, 'Uploading...', () =>
+          api('/api/admin/upload-icon', {
+            method: 'POST',
+            body: JSON.stringify({ data_url: dataUrl, filename: file.name }),
+            loadingText: 'Uploading app icon...',
+          })
+        );
+        $('#appIconUrl').value = result.url;
+        $('#appIconPreview').src = result.url;
+        setIconStatus(`Uploaded: ${file.name}`, 'ok');
+        showToast('App icon uploaded! Click Save Application to apply.');
+      } catch (err) {
+        setIconStatus(err.message || 'Upload failed.', 'err');
+        showToast(err.message || 'Failed to upload icon.', true);
+      } finally {
+        e.target.value = '';
+      }
+    });
+  }
+
+  if ($('#appIconResetBtn')) {
+    $('#appIconResetBtn').addEventListener('click', (e) => {
+      e.preventDefault();
+      $('#appIconUrl').value = 'assets/images/logo.jpeg';
+      $('#appIconPreview').src = resolveIconPreview('assets/images/logo.jpeg');
+      setIconStatus('Reset to default logo.', '');
+    });
+  }
 
   $('#appForm').addEventListener('submit', async (e) => {
     e.preventDefault();

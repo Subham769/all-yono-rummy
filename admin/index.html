@@ -8,7 +8,7 @@
   <link rel="icon" href="/assets/images/cropped-all_yono_app_512x512-32x32.png" sizes="32x32" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Montserrat:600,700,800,900|Inter:400,500,600,700&display=swap" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-  <link rel="stylesheet" href="/admin/admin.css?v=5" />
+  <link rel="stylesheet" href="/admin/admin.css?v=6" />
 </head>
 <body>
 
@@ -345,10 +345,22 @@
             <input id="appRefUrl" required type="url" class="input-ctrl" placeholder="https://example.com/?code=YOURCODE" />
           </label>
           <label class="field span-2">
-            <span>App Icon URL (http/https or assets/images/...)</span>
-            <div class="icon-input-row">
-              <input id="appIconUrl" class="input-ctrl" placeholder="assets/images/logo.jpeg" />
-              <img id="appIconPreview" src="/assets/images/logo.jpeg" alt="Preview" class="icon-preview" />
+            <span>App Icon (Select from File or paste URL)</span>
+            <div class="icon-upload-box">
+              <img id="appIconPreview" src="/assets/images/logo.jpeg" alt="Preview" class="icon-preview-lg" />
+              <div class="icon-upload-controls">
+                <div class="icon-upload-actions">
+                  <input type="file" id="appIconFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+                  <button type="button" id="appIconPickBtn" class="btn-secondary btn-sm">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Choose Icon File
+                  </button>
+                  <button type="button" id="appIconResetBtn" class="btn-ghost btn-sm" title="Reset to default icon">
+                    <i class="fa-solid fa-rotate-left"></i> Default
+                  </button>
+                  <span id="appIconUploadStatus" class="icon-upload-status">PNG, JPG, WebP, GIF (max 2 MB)</span>
+                </div>
+                <input id="appIconUrl" class="input-ctrl" placeholder="assets/images/logo.jpeg or https://..." />
+              </div>
             </div>
           </label>
           <label class="field"><span>App Number (bottom in Admin, top on Site)</span><input id="appRank" type="number" min="1" class="input-ctrl" value="1" /></label>
@@ -410,6 +422,6 @@
     </div>
   </div>
 
-  <script src="/admin/admin.js?v=7"></script>
+  <script src="/admin/admin.js?v=8"></script>
 </body>
 </html>

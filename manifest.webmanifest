@@ -1,0 +1,59 @@
+{
+  "name": "AL YONO RUMMY - All Yono Rummy Apps",
+  "short_name": "Al Yono Rummy",
+  "description": "Compare All Yono Rummy, Yono 777, Diwa Rummy, Spin Dost & 85+ Rummy Apps with sign-up bonus offers and official referral links.",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#023824",
+  "theme_color": "#023824",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "/assets/images/pwa-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/images/pwa-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/images/pwa-icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "All Rummy Apps",
+      "short_name": "All Apps",
+      "description": "Browse all Yono Rummy apps list",
+      "url": "/#all-apps-list",
+      "icons": [{ "src": "/assets/images/pwa-icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "New Apps",
+      "short_name": "New Apps",
+      "description": "Latest launched Yono Rummy apps",
+      "url": "/new-apps/index.html",
+      "icons": [{ "src": "/assets/images/pwa-icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Diwa Rummy",
+      "short_name": "Diwa Apps",
+      "description": "Explore All Diwa Rummy apps",
+      "url": "/all-diwa-rummy/index.html",
+      "icons": [{ "src": "/assets/images/pwa-icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

@@ -565,6 +565,72 @@ textarea.input-ctrl { resize: vertical; }
   border: 1px solid var(--border);
   flex-shrink: 0;
 }
+.icon-upload-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  background: var(--bg-input);
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+}
+.icon-preview-lg {
+  width: 62px;
+  height: 62px;
+  border-radius: 14px;
+  object-fit: cover;
+  border: 2px solid var(--accent);
+  background: #0b1220;
+  flex-shrink: 0;
+}
+.icon-upload-controls {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.icon-upload-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.btn-sm {
+  padding: 7px 12px !important;
+  font-size: 12.5px !important;
+}
+.btn-ghost {
+  background: transparent;
+  color: #cbd5e1;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+.icon-upload-status {
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+.icon-upload-status.ok { color: #34d399; font-weight: 600; }
+.icon-upload-status.err { color: #f87171; font-weight: 600; }
+@media (max-width: 520px) {
+  .icon-upload-box {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .icon-upload-controls {
+    width: 100%;
+  }
+}
 
 .flags-row {
   display: flex;
