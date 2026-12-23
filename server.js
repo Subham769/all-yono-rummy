@@ -318,8 +318,15 @@ async function renderHomeSsr(req, res) {
     const faqs = site.faqs || [];
     const baseUrl = getBaseSiteUrl(s, req);
 
-    const title = s.site_title || 'All Yono Rummy – Best Yono Rummy Apps List 2026 | Download Rummy App & Bonus';
-    const desc = s.meta_description || 'Compare All Yono Rummy, Yono 777, Diwa Rummy & 85+ Rummy Apps with sign-up bonuses.';
+    const clampSeo = (str, maxLen) => {
+      const clean = String(str || '').replace(/\s+/g, ' ').trim();
+      if (clean.length <= maxLen) return clean;
+      const cut = clean.slice(0, maxLen);
+      const sp = cut.lastIndexOf(' ');
+      return (sp > maxLen * 0.6 ? cut.slice(0, sp) : cut).trim();
+    };
+    const title = clampSeo(s.site_title || 'All Yono Rummy – Best Rummy Apps List 2026 & Sign Up Bonus', 68);
+    const desc = clampSeo(s.meta_description || 'Explore All Yono Rummy & top Rummy Apps 2026. Compare Yono 777, Diwa Rummy & 85+ Yono Games with sign-up bonuses, min withdrawal ₹100 & official links.', 155);
     const keywords = s.seo_keywords || 'rummy, yono rummy, all yono rummy, rummy app, yono games';
     const ogImg = absAssetUrl(baseUrl, s.og_image_url || s.logo_url);
     const brandName = s.brand_name || 'AL YONO RUMMY';
