@@ -94,23 +94,42 @@
       if (!main) return;
 
       const section = document.createElement('section');
-      section.style.cssText = 'max-width:960px;margin:18px auto 8px auto;padding:0 12px;width:100%;';
+      section.style.cssText = 'max-width:960px;margin:18px auto 8px auto;padding:0 8px;width:100%;';
       section.innerHTML = `
         <h3 style="font-family:Montserrat,sans-serif;font-size:18px;font-weight:800;color:#024028;text-align:center;margin:0 0 14px 0;">
           ${filter === 'new' ? '🔥 Live Updated New Apps' : '⭐ Live Updated Diwa Rummy Apps'} (${apps.length})
         </h3>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;">
-          ${apps.map((a) => `
-            <div style="display:flex;align-items:center;gap:12px;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
-              <img src="${esc(safeImg(a.icon_url))}" alt="${esc(a.name)}" style="width:52px;height:52px;border-radius:11px;object-fit:cover;flex-shrink:0;" loading="lazy" />
-              <div style="flex:1;min-width:0;">
-                <div style="font-weight:800;font-size:13.5px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(a.name)}</div>
-                <div style="font-size:11.5px;font-weight:700;color:#dc2626;">${esc(a.bonus_text)}</div>
-                <div style="font-size:11px;font-weight:600;color:#2563eb;">${esc(a.min_withdrawal)}</div>
+        <div style="display:flex;flex-direction:column;gap:11px;">
+          ${apps.map((a) => {
+            const href = `/${encodeURIComponent(a.detail_page_slug || a.slug)}/index.html`;
+            const playersLabel = `${String(a.players_count || '150.0K').replace(/\s*players$/i, '')} players`;
+            const bonusLabel = a.bonus_amount ? `Signup Bonus ₹${a.bonus_amount}` : String(a.bonus_text || '').replace(/^🎁\s*/, '');
+            return `
+            <div class="app-banner-wrapper" style="margin:0;">
+              <div class="app-banner-card" style="display:flex;align-items:center;justify-content:space-between;gap:14px;background:#ffffff;border:1px solid #e2e8f0;border-radius:18px;padding:14px 18px;box-shadow:0 4px 12px rgba(0,0,0,0.035);">
+                <div class="app-banner-info" style="display:flex;align-items:center;gap:14px;flex:1;min-width:0;">
+                  <a href="${esc(href)}" style="flex-shrink:0;">
+                    <img src="${esc(safeImg(a.icon_url))}" alt="${esc(a.name)}" class="app-banner-logo" style="width:62px;height:62px;border-radius:15px;object-fit:cover;display:block;" loading="lazy" />
+                  </a>
+                  <div class="app-banner-details" style="min-width:0;display:flex;flex-direction:column;gap:4px;">
+                    <h2 class="app-banner-title" style="margin:0;font-size:17px;font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><a href="${esc(href)}" style="color:inherit;text-decoration:none;">${esc(a.name)}</a></h2>
+                    <div class="app-banner-meta" style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:500;color:#64748b;white-space:nowrap;">
+                      <i class="fa-solid fa-user-group" style="color:#7c3aed;font-size:13.5px;"></i>
+                      <span>${esc(playersLabel)}</span>
+                    </div>
+                    <div class="app-banner-bonus" style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:#059669;white-space:nowrap;">
+                      <i class="fa-solid fa-gift" style="color:#10b981;font-size:13.5px;"></i>
+                      <span>${esc(bonusLabel)}</span>
+                    </div>
+                  </div>
+                </div>
+                <a href="${esc(href)}" class="app-banner-btn" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#10b981;color:#ffffff;font-size:14px;font-weight:600;padding:10px 18px;border-radius:12px;white-space:nowrap;text-decoration:none;flex-shrink:0;">
+                  <span>Download</span>
+                  <i class="fa-solid fa-arrow-down"></i>
+                </a>
               </div>
-              <a href="/${encodeURIComponent(a.detail_page_slug || a.slug)}/index.html" style="background:#000000;color:#ffffff;font-size:11px;font-weight:700;padding:8px 12px;border-radius:6px;white-space:nowrap;text-decoration:none;">Download</a>
-            </div>
-          `).join('')}
+            </div>`;
+          }).join('')}
         </div>
       `;
       main.appendChild(section);
