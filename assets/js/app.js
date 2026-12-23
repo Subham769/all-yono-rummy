@@ -368,16 +368,25 @@
     document.getElementById('popBonus').textContent = app.bonus_text || '🎁 Sign Up Bonus ₹50';
     document.getElementById('popMinWd').textContent = app.min_withdrawal || 'Min Withdrawal ₹100';
     document.getElementById('popCtaText').textContent = data.cta_text || 'Download Now & Claim Bonus';
-    document.getElementById('popDownloadBtn').href = appDownloadHref(app);
+    const popSlug = app.detail_page_slug || app.slug;
+    const popDetailUrl = popSlug ? `/${encodeURIComponent(popSlug)}/index.html` : appDownloadHref(app);
+    const popDlBtn = document.getElementById('popDownloadBtn');
+    popDlBtn.href = popDetailUrl;
+    if (popSlug) {
+      popDlBtn.removeAttribute('target');
+      popDlBtn.removeAttribute('rel');
+    } else {
+      popDlBtn.setAttribute('target', '_blank');
+      popDlBtn.setAttribute('rel', 'noopener noreferrer nofollow');
+    }
     const popTg = document.getElementById('popTelegramBtn');
     if (popTg && state.settings && state.settings.telegram_url) {
       popTg.href = safeLink(state.settings.telegram_url);
     }
 
     const detailLink = document.getElementById('popDetailLink');
-    const popSlug = app.detail_page_slug || app.slug;
     if (popSlug) {
-      detailLink.href = `${encodeURIComponent(popSlug)}/index.html`;
+      detailLink.href = popDetailUrl;
       detailLink.classList.remove('hidden');
     } else {
       detailLink.classList.add('hidden');

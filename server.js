@@ -946,19 +946,17 @@ app.get(['/admin', '/admin/'], (req, res) => {
 app.use('/admin', express.static(path.join(__dirname, 'admin'), { index: 'index.html' }));
 
 // =====================================================================
-// PUBLIC STATIC SITE (All HTML, CSS, JS, images — zero secrets!)
+// UNIFIED APP DOWNLOAD / DETAIL PAGE (123-rummy / spin-dost style)
+// Runs BEFORE express.static so ALL 89+ apps (including old legacy pages
+// like spin-crush, yono-rummy, diwa-777, etc.) render the exact same
+// modern, mobile-responsive download page with live Supabase data!
 // =====================================================================
-app.use(express.static(path.join(__dirname), {
-  index: 'index.html',
-  extensions: ['html'],
-  dotfiles: 'ignore',
-}));
-
-// =====================================================================
-// DYNAMIC APP DETAIL PAGE (spin-dost style) FOR ANY NEWLY ADDED APP
-// Opens at /<slug>/index.html, /<slug>/, or /<slug>
-// =====================================================================
-const RESERVED_SLUGS = new Set(['admin', 'api', 'go', 'assets', 'lib', 'data', 'supabase', 'scripts', 'node_modules', 'sitemap.xml', 'robots.txt', 'llm.xml', 'llms.xml', 'favicon.ico', 'manifest.webmanifest', 'sw.js', 'offline.html']);
+const RESERVED_SLUGS = new Set([
+  'admin', 'api', 'go', 'assets', 'lib', 'data', 'supabase', 'scripts', 'node_modules', 'templates',
+  'new-apps', 'all-diwa-rummy', 'contact-us-2', 'disclaimer',
+  'sitemap.xml', 'robots.txt', 'llm.xml', 'llms.xml', 'favicon.ico',
+  'manifest.webmanifest', 'sw.js', 'offline.html',
+]);
 
 async function tryRenderDynamicAppPage(req, res, next) {
   const rawSlug = String(req.params.slug || '').toLowerCase().trim();
@@ -983,6 +981,7 @@ async function tryRenderDynamicAppPage(req, res, next) {
       baseUrl,
     });
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
     return res.send(html);
   } catch (err) {
     console.error('[SSR] Dynamic app detail error:', err.message);
@@ -993,6 +992,15 @@ async function tryRenderDynamicAppPage(req, res, next) {
 app.get('/:slug/index.html', tryRenderDynamicAppPage);
 app.get('/:slug/', tryRenderDynamicAppPage);
 app.get('/:slug', tryRenderDynamicAppPage);
+
+// =====================================================================
+// PUBLIC STATIC SITE (Non-app pages, CSS, JS, images — zero secrets!)
+// =====================================================================
+app.use(express.static(path.join(__dirname), {
+  index: 'index.html',
+  extensions: ['html'],
+  dotfiles: 'ignore',
+}));
 
 // Fallback 404
 app.use((req, res) => {
@@ -1023,12 +1031,22 @@ function initOnce() {
 
 async function start() {
   await initOnce();
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`========================================================`);
     console.log(`  AL YONO RUMMY server running on http://localhost:${PORT}`);
     console.log(`  Admin Panel: http://localhost:${PORT}/admin`);
     console.log(`  DB Mode: SUPABASE POSTGRESQL`);
     console.log(`========================================================`);
+  });
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(`\n[ERROR] Port ${PORT} is already in use!`);
+      console.error(`Stop the running server first in PowerShell:`);
+      console.error(`  Get-NetTCPConnection -LocalPort ${PORT} -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }`);
+      console.error(`Or open the already-running site: http://localhost:${PORT}\n`);
+      process.exit(1);
+    }
+    throw err;
   });
 }
 
