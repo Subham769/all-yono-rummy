@@ -219,10 +219,15 @@ function absAssetUrl(baseUrl, url) {
 // Always serves the SINGLE file from project root so ANY manual code
 // edit you make reflects LIVE immediately!
 // =====================================================================
+const SEO_CACHE_HEADER = IS_PROD
+  ? 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400'
+  : 'no-store';
+
 app.get('/robots.txt', async (req, res) => {
   try {
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Cache-Control', SEO_CACHE_HEADER);
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     if (fs.existsSync(ROBOTS_PATH)) {
       return res.send(fs.readFileSync(ROBOTS_PATH, 'utf8'));
     }
@@ -236,7 +241,8 @@ app.get('/robots.txt', async (req, res) => {
 app.get('/sitemap.xml', async (req, res) => {
   try {
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Cache-Control', SEO_CACHE_HEADER);
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     if (fs.existsSync(SITEMAP_PATH)) {
       return res.send(fs.readFileSync(SITEMAP_PATH, 'utf8'));
     }
@@ -251,7 +257,8 @@ app.get('/sitemap.xml', async (req, res) => {
 app.get(['/llm.xml', '/llms.xml'], async (req, res) => {
   try {
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Cache-Control', SEO_CACHE_HEADER);
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     if (fs.existsSync(LLM_PATH)) {
       return res.send(fs.readFileSync(LLM_PATH, 'utf8'));
     }
