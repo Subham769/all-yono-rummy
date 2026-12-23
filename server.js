@@ -979,7 +979,7 @@ const RESERVED_SLUGS = new Set([
   'admin', 'api', 'go', 'assets', 'lib', 'data', 'supabase', 'scripts', 'node_modules', 'templates',
   'new-apps', 'all-diwa-rummy', 'contact-us-2', 'disclaimer',
   'sitemap.xml', 'robots.txt', 'llm.xml', 'llms.xml', 'favicon.ico',
-  'manifest.webmanifest', 'sw.js', 'offline.html',
+  'manifest.webmanifest', 'sw.js', 'offline.html', '404.html',
 ]);
 
 async function tryRenderDynamicAppPage(req, res, next) {
@@ -1026,14 +1026,28 @@ app.use(express.static(path.join(__dirname), {
   dotfiles: 'ignore',
 }));
 
-// Fallback 404
+// Fallback 404 — serve custom branded 404.html with true HTTP 404 status
+const NOT_FOUND_CANDIDATES = [
+  path.join(__dirname, '404.html'),
+  path.join(process.cwd(), '404.html'),
+];
+function read404Page() {
+  for (const fp of NOT_FOUND_CANDIDATES) {
+    if (fs.existsSync(fp)) return fs.readFileSync(fp, 'utf8');
+  }
+  return null;
+}
+
 app.use((req, res) => {
   if (req.path.startsWith('/api/')) {
     return res.status(404).json({ error: 'API endpoint not found.' });
   }
   try {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    return res.status(404).send(readHomeTemplate());
+    res.setHeader('X-Robots-Tag', 'noindex, follow');
+    res.setHeader('Cache-Control', 'no-store');
+    const html404 = read404Page();
+    return res.status(404).send(html404 || readHomeTemplate());
   } catch {
     return res.status(404).send('Not Found');
   }

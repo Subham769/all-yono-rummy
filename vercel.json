@@ -13,6 +13,7 @@
           "manifest.webmanifest",
           "sw.js",
           "offline.html",
+          "404.html",
           "admin/**",
           "lib/**",
           "data/seed.json",

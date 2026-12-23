@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Page Not Found – AL YONO RUMMY</title>
+  <meta name="description" content="This page could not be found on AL YONO RUMMY. Browse all Yono Rummy apps, bonuses, and official links from our homepage." />
+  <meta name="robots" content="noindex, follow" />
+  <meta name="theme-color" content="#023824" />
+  <link rel="icon" href="/assets/images/cropped-all_yono_app_512x512-32x32.png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="/assets/images/cropped-all_yono_app_512x512-180x180.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Montserrat", sans-serif;
+      background: radial-gradient(circle at top right, #0a6e47 0%, #03432b 48%, #011f14 100%);
+      color: #ffffff;
+      overflow-x: hidden;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+      position: relative;
+    }
+
+    /* Subtle floating card suits background */
+    .bg-suits {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .suit {
+      position: absolute;
+      font-size: 86px;
+      color: rgba(255, 204, 0, 0.06);
+      user-select: none;
+      animation: floatSuit 7s ease-in-out infinite;
+    }
+    .suit.s1 { top: 8%; left: 6%; animation-delay: 0s; }
+    .suit.s2 { top: 14%; right: 8%; font-size: 72px; animation-delay: 1.5s; }
+    .suit.s3 { bottom: 12%; left: 10%; font-size: 78px; animation-delay: 3s; }
+    .suit.s4 { bottom: 8%; right: 6%; font-size: 94px; animation-delay: 4.5s; }
+    @keyframes floatSuit {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-14px) rotate(6deg); }
+    }
+
+    .card-404 {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 480px;
+      background: rgba(2, 34, 22, 0.82);
+      border: 1.5px solid rgba(255, 204, 0, 0.42);
+      border-radius: 26px;
+      padding: 34px 24px 28px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(16, 185, 129, 0.16);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .brand-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      text-decoration: none;
+    }
+    .brand-row img {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 2px solid #ffcc00;
+      object-fit: cover;
+    }
+    .brand-row span {
+      font-size: 16px;
+      font-weight: 900;
+      color: #ffcc00;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    .code-404 {
+      font-size: clamp(72px, 20vw, 108px);
+      font-weight: 900;
+      line-height: 0.95;
+      margin: 4px 0 12px;
+      letter-spacing: -2px;
+      background: linear-gradient(135deg, #fde047 0%, #ffcc00 45%, #10b981 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 10px 30px rgba(255, 204, 0, 0.18);
+      animation: pulseCode 3s ease-in-out infinite;
+    }
+    @keyframes pulseCode {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+    .desc {
+      margin: 0 0 20px;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #bbf7d0;
+    }
+
+    .search-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .search-form input {
+      flex: 1;
+      min-width: 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(167, 243, 208, 0.35);
+      background: rgba(1, 22, 14, 0.8);
+      color: #ffffff;
+      font-size: 14px;
+      outline: none;
+    }
+    .search-form input::placeholder { color: #86efac; opacity: 0.7; }
+    .search-form input:focus { border-color: #ffcc00; }
+    .search-form button {
+      padding: 12px 16px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-home {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #facc15 0%, #eab308 100%);
+      color: #022c22;
+      font-size: 15px;
+      font-weight: 900;
+      text-decoration: none;
+      box-shadow: 0 10px 24px rgba(250, 204, 21, 0.28);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-home:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px rgba(250, 204, 21, 0.4);
+    }
+
+    .quick-links {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .q-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 8px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(167, 243, 208, 0.22);
+      color: #ecfdf5;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .q-link:hover {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: #10b981;
+    }
+
+    .foot-note {
+      margin: 18px 0 0;
+      font-size: 11.5px;
+      color: #6ee7b7;
+      opacity: 0.8;
+    }
+
+    @media (max-width: 420px) {
+      .card-404 { padding: 26px 18px 22px; border-radius: 22px; }
+      h1 { font-size: 19px; }
+      .desc { font-size: 13px; }
+      .search-form input { font-size: 16px; }
+      .quick-links { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-suits" aria-hidden="true">
+    <span class="suit s1">♠</span>
+    <span class="suit s2">♥</span>
+    <span class="suit s3">♦</span>
+    <span class="suit s4">♣</span>
+  </div>
+
+  <main class="card-404">
+    <a href="/" class="brand-row">
+      <img src="/assets/images/logo.jpeg" alt="AL YONO RUMMY" />
+      <span>AL YONO RUMMY</span>
+    </a>
+
+    <div class="code-404">404</div>
+    <h1>Oops! Page Not Found</h1>
+    <p class="desc">This link may be expired or moved. Search below or return home to browse all Yono Rummy apps.</p>
+
+    <form class="search-form" action="/" method="GET" role="search">
+      <input type="search" name="q" placeholder="Search Rummy apps..." aria-label="Search Rummy apps" />
+      <button type="submit">Search</button>
+    </form>
+
+    <a href="/" class="btn-home">🏠 Go Back to Homepage</a>
+
+    <nav class="quick-links" aria-label="Quick navigation">
+      <a href="/new-apps/" class="q-link">⚡ New Apps</a>
+      <a href="/all-diwa-rummy/" class="q-link">💎 Diwa Rummy</a>
+      <a href="https://t.me/Alyonorummy" target="_blank" rel="noopener noreferrer" class="q-link">✈️ Telegram</a>
+    </nav>
+
+    <p class="foot-note">18+ Only • Official referral directory • AL YONO RUMMY</p>
+  </main>
+</body>
+</html>
