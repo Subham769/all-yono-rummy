@@ -182,9 +182,11 @@ function normalizeAppInput(body, { partial = false } = {}) {
   return { data: out };
 }
 
-// Block indexing of private/API/redirect routes
+// Block indexing & caching of private/API/redirect routes (ensures every click & stat is 100% live!)
 app.use(['/admin', '/api', '/go'], (req, res, next) => {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
   next();
 });
 
@@ -580,12 +582,20 @@ app.get('/go/:slug', async (req, res) => {
     if (!isSafeUrl(item.referral_url, true)) {
       return res.redirect(302, '/');
     }
-    // Fire-and-forget click log
-    db.recordClick(item, {
-      referrer: req.headers.referer || '',
-      userAgent: req.headers['user-agent'] || '',
-    }).catch((err) => console.warn('[CLICK] Log failed:', err.message));
+    // Await click log before redirecting so Vercel Serverless never kills the write mid-flight!
+    try {
+      await Promise.race([
+        db.recordClick(item, {
+          referrer: req.headers.referer || '',
+          userAgent: req.headers['user-agent'] || '',
+        }),
+        new Promise((resolve) => setTimeout(resolve, 2500)),
+      ]);
+    } catch (err) {
+      console.warn('[CLICK] Log failed:', err.message);
+    }
 
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     return res.redirect(302, item.referral_url);
   } catch (err) {
     console.error('[GO] Redirect error:', err.message);
